@@ -3,6 +3,8 @@ class SoundService {
   private ctx: AudioContext | null = null;
   private ambientNode: AudioNode | null = null;
   private ambientGain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private freqData: Uint8Array<ArrayBuffer> | null = null;
   private isAmbientPlaying = false;
 
   private getContext(): AudioContext {
@@ -86,13 +88,19 @@ class SoundService {
       gain.gain.setValueAtTime(volume, ctx.currentTime);
       this.ambientGain = gain;
 
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      this.analyser = analyser;
+      this.freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+
       if (type === 'binaural') {
         // Alpha wave (10 Hz binaural beat)
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(216, ctx.currentTime); // 216 Hz soothing focus tone
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(analyser);
+        analyser.connect(ctx.destination);
         osc.start();
         this.ambientNode = osc;
       } else {
@@ -122,7 +130,8 @@ class SoundService {
 
         noise.connect(filter);
         filter.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(analyser);
+        analyser.connect(ctx.destination);
 
         noise.start();
         this.ambientNode = noise;
@@ -155,6 +164,17 @@ class SoundService {
 
   getIsAmbientPlaying(): boolean {
     return this.isAmbientPlaying;
+  }
+
+  /** Returns normalized 0..1 audio energy from the Web Audio AnalyserNode. */
+  getAmbientLevel(): number {
+    if (!this.isAmbientPlaying || !this.analyser || !this.freqData) return 0;
+    this.analyser.getByteFrequencyData(this.freqData);
+    let sum = 0;
+    for (let i = 0; i < this.freqData.length; i++) {
+      sum += this.freqData[i];
+    }
+    return Math.min(1, sum / (this.freqData.length * 140));
   }
 }
 

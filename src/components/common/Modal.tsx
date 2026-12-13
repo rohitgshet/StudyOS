@@ -45,27 +45,26 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Apple-style Frosted Backdrop */}
       <div
-        className="fixed inset-0 bg-black/30 dark:bg-black/60 backdrop-blur-xl transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-[#111210]/35 dark:bg-black/65 backdrop-blur-md transition-opacity animate-fade-in"
         onClick={onClose}
       />
 
-      {/* Modal Dialog Sheet */}
       <div
         className={cn(
-          'relative w-full apple-glass border border-white/80 dark:border-white/[0.12] rounded-3xl shadow-2xl p-6 z-10 animate-slide-up max-h-[90vh] flex flex-col',
+          'relative w-full apple-glass rounded-[20px] shadow-2xl p-6 z-10 animate-slide-up max-h-[90vh] flex flex-col',
           maxWidths[maxWidth]
         )}
       >
-        <div className="flex items-start justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+        <div className="flex items-start justify-between pb-4 border-b border-border/70">
           <div>
-            <h3 className="text-base font-semibold text-foreground tracking-tight">{title}</h3>
+            <h3 className="font-heading text-base font-semibold text-foreground tracking-tight">{title}</h3>
             {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
           </div>
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground p-1.5 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
+            className="text-muted-foreground hover:text-foreground p-1.5 rounded-full hover:bg-muted transition-colors"
+            aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>

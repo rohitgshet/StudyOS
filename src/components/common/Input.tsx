@@ -26,24 +26,24 @@ export const Input: React.FC<InputProps> = ({
       )}
       <div className="relative flex items-center">
         {icon && (
-          <div className="absolute left-3 text-muted-foreground pointer-events-none flex items-center">
+          <div className="absolute left-3.5 text-muted-foreground pointer-events-none flex items-center">
             {icon}
           </div>
         )}
         <input
           id={inputId}
           className={cn(
-            'w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-sm rounded-xl px-3.5 py-2 outline-none transition-all duration-200 backdrop-blur-md shadow-2xs',
-            'focus:border-[#0071E3] focus:ring-2 focus:ring-[#0071E3]/20',
-            'placeholder:text-muted-foreground/50',
-            icon && 'pl-9',
-            error && 'border-[#FB7185] focus:border-[#FB7185] focus:ring-[#FB7185]/20',
+            'w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-sm rounded-xl px-3.5 py-2.5 outline-none transition-all duration-200 shadow-subtle',
+            'focus:border-primary focus:ring-2 focus:ring-primary/20',
+            'placeholder:text-muted-foreground/60',
+            icon && 'pl-10',
+            error && 'border-danger focus:border-danger focus:ring-danger/20',
             className
           )}
           {...props}
         />
       </div>
-      {error && <p className="text-xs text-[#E11D48] dark:text-[#FDA4AF] mt-1">{error}</p>}
+      {error && <p className="text-xs text-danger mt-1">{error}</p>}
     </div>
   );
 };

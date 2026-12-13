@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -21,6 +21,12 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
   const [tab, setTab] = useState<'task' | 'note' | 'focus'>(defaultTab);
   const { subjects, addTask, addNote, logFocusSession } = useStudyData();
   const toast = useToast();
+
+  useEffect(() => {
+    if (isOpen) {
+      setTab(defaultTab);
+    }
+  }, [isOpen, defaultTab]);
 
   const [taskData, setTaskData] = useState({
     title: '',
@@ -52,7 +58,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
       status: 'todo',
       subtasks: [],
     });
-    toast.success('Task created successfully');
+    toast.success('Task created');
     onClose();
   };
 
@@ -79,7 +85,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
       subjectId: focusData.subjectId || undefined,
       notes: focusData.notes,
     });
-    toast.success(`Logged ${focusData.durationMinutes}m focus session!`);
+    toast.success(`Logged ${focusData.durationMinutes}m focus session`);
     onClose();
   };
 
@@ -88,16 +94,15 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Quick Action"
-      description="Quickly capture a task, save a study note, or log study time"
+      description="Capture a task, save a study note, or log focus time"
       maxWidth="md"
     >
-      {/* Apple Capsule Tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-white/60 dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08] rounded-full mb-4 backdrop-blur-md">
+      <div className="flex items-center gap-1.5 p-1 bg-muted/70 border border-border rounded-full mb-4">
         <button
           onClick={() => setTab('task')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-full transition-all ${
             tab === 'task'
-              ? 'bg-[#0071E3] text-white shadow-2xs'
+              ? 'bg-[#252522] text-[#F7F5F0] dark:bg-[#B3B69A] dark:text-[#111210] shadow-subtle'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -108,7 +113,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
           onClick={() => setTab('note')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-full transition-all ${
             tab === 'note'
-              ? 'bg-[#F472B6] text-white shadow-2xs'
+              ? 'bg-[#252522] text-[#F7F5F0] dark:bg-[#B3B69A] dark:text-[#111210] shadow-subtle'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -119,7 +124,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
           onClick={() => setTab('focus')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-full transition-all ${
             tab === 'focus'
-              ? 'bg-[#10B981] text-white shadow-2xs'
+              ? 'bg-[#252522] text-[#F7F5F0] dark:bg-[#B3B69A] dark:text-[#111210] shadow-subtle'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
@@ -145,7 +150,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
               <select
                 value={taskData.subjectId}
                 onChange={e => setTaskData({ ...taskData, subjectId: e.target.value })}
-                className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-xs rounded-xl px-3 py-2 outline-none backdrop-blur-md"
+                className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-xs rounded-xl px-3 py-2.5 outline-none"
               >
                 <option value="">No Subject</option>
                 {subjects.map(s => (
@@ -158,7 +163,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
               <select
                 value={taskData.priority}
                 onChange={e => setTaskData({ ...taskData, priority: e.target.value as Priority })}
-                className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-xs rounded-xl px-3 py-2 outline-none backdrop-blur-md"
+                className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-xs rounded-xl px-3 py-2.5 outline-none"
               >
                 <option value="urgent">Urgent (P1)</option>
                 <option value="high">High (P2)</option>
@@ -181,7 +186,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
               <select
                 value={taskData.category}
                 onChange={e => setTaskData({ ...taskData, category: e.target.value as TaskCategory })}
-                className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-xs rounded-xl px-3 py-2 outline-none backdrop-blur-md"
+                className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-xs rounded-xl px-3 py-2.5 outline-none"
               >
                 <option value="assignment">Assignment</option>
                 <option value="homework">Homework</option>
@@ -192,9 +197,9 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+          <div className="flex justify-end gap-2 pt-3 border-t border-border/70">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" className="bg-[#0071E3] hover:bg-[#005BB6] text-white">Create Task</Button>
+            <Button type="submit">Create Task</Button>
           </div>
         </form>
       )}
@@ -216,7 +221,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
               <select
                 value={noteData.subjectId}
                 onChange={e => setNoteData({ ...noteData, subjectId: e.target.value })}
-                className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-xs rounded-xl px-3 py-2 outline-none backdrop-blur-md"
+                className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-xs rounded-xl px-3 py-2.5 outline-none"
               >
                 <option value="">General (No Subject)</option>
                 {subjects.map(s => (
@@ -239,13 +244,13 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
               placeholder="Write your note in markdown..."
               value={noteData.content}
               onChange={e => setNoteData({ ...noteData, content: e.target.value })}
-              className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-xs rounded-xl p-3 outline-none focus:border-[#0071E3] font-mono backdrop-blur-md"
+              className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-xs rounded-xl p-3 outline-none focus:border-primary font-mono"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+          <div className="flex justify-end gap-2 pt-3 border-t border-border/70">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" className="bg-[#0071E3] hover:bg-[#005BB6] text-white">Save Note</Button>
+            <Button type="submit">Save Note</Button>
           </div>
         </form>
       )}
@@ -267,7 +272,7 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
               <select
                 value={focusData.subjectId}
                 onChange={e => setFocusData({ ...focusData, subjectId: e.target.value })}
-                className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-xs rounded-xl px-3 py-2 outline-none backdrop-blur-md"
+                className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-xs rounded-xl px-3 py-2.5 outline-none"
               >
                 <option value="">General Study</option>
                 {subjects.map(s => (
@@ -284,13 +289,13 @@ export const QuickActionsModal: React.FC<QuickActionsModalProps> = ({
               placeholder="e.g. Read chapter 4 on B-Trees and practiced exercises..."
               value={focusData.notes}
               onChange={e => setFocusData({ ...focusData, notes: e.target.value })}
-              className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground text-xs rounded-xl p-3 outline-none focus:border-[#0071E3] backdrop-blur-md"
+              className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground text-xs rounded-xl p-3 outline-none focus:border-primary"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+          <div className="flex justify-end gap-2 pt-3 border-t border-border/70">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" icon={<Sparkles className="w-3.5 h-3.5" />} className="bg-[#0071E3] hover:bg-[#005BB6] text-white">Log Session</Button>
+            <Button type="submit" icon={<Sparkles className="w-3.5 h-3.5" />}>Log Session</Button>
           </div>
         </form>
       )}

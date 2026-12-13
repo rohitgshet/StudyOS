@@ -15,12 +15,12 @@ export const Badge: React.FC<BadgeProps> = ({
   className,
 }) => {
   const variants = {
-    default: 'bg-black/[0.05] dark:bg-white/[0.08] text-muted-foreground border-transparent backdrop-blur-md',
-    primary: 'bg-[#0071E3]/12 text-[#0071E3] dark:text-[#38BDF8] border-[#0071E3]/25 backdrop-blur-md',
-    success: 'bg-[#10B981]/12 text-[#059669] dark:text-[#34D399] border-[#10B981]/25 backdrop-blur-md',
-    warning: 'bg-[#DEC5A6]/25 text-[#92400E] dark:text-[#FDE68A] border-[#DEC5A6]/40 backdrop-blur-md',
-    danger: 'bg-[#FFF5F7] dark:bg-[#FB7185]/15 text-[#E11D48] dark:text-[#FDA4AF] border-[#FB7185]/30 backdrop-blur-md',
-    outline: 'border border-black/[0.08] dark:border-white/[0.12] text-foreground bg-white/40 dark:bg-white/[0.04] backdrop-blur-md',
+    default: 'bg-muted text-muted-foreground border-transparent',
+    primary: 'bg-primary/15 text-[#5F6248] dark:text-[#D1D4C1] border-primary/25',
+    success: 'bg-success/15 text-[#45664B] dark:text-[#9BC4A2] border-success/25',
+    warning: 'bg-accent/20 text-[#7A4F2B] dark:text-[#EBC8A6] border-accent/35',
+    danger: 'bg-danger/12 text-[#A84444] dark:text-[#F29B9B] border-danger/25',
+    outline: 'border border-border text-foreground bg-card/50',
   };
 
   const sizes = {
@@ -31,7 +31,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center font-medium border transition-colors shadow-2xs',
+        'inline-flex items-center font-medium border transition-colors',
         variants[variant],
         sizes[size],
         className

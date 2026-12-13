@@ -1,44 +1,95 @@
-import React from 'react';
+import React, { useMemo, lazy, Suspense } from 'react';
+import { motion } from 'motion/react';
+import confetti from 'canvas-confetti';
 import {
   Calendar,
   Clock,
   CheckCircle2,
-  AlertCircle,
   FileText,
   Timer,
   ArrowRight,
   Plus,
-  BookOpen,
   GraduationCap,
   Sparkles,
   Flame,
+  BarChart3,
 } from 'lucide-react';
 import { ViewType, Task } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useStudyData } from '../../context/StudyDataContext';
 import { Button } from '../common/Button';
 import { Badge } from '../common/Badge';
+import { Interactive3DCore } from '../common/Interactive3DCore';
+import { Tilt3DCard } from '../common/Tilt3DCard';
+import { GlowCard, CountUp, StaggerChildren, StaggerItem, MagneticButton } from '../motion';
 import { formatDate, getRelativeTimeString, formatTime } from '../../lib/utils';
+
+const MasteryCoreScene = lazy(() => import('../three/MasteryCoreScene'));
 
 interface DashboardViewProps {
   onNavigate: (view: ViewType) => void;
   onOpenQuickActions: (tab?: 'task' | 'note' | 'focus') => void;
 }
 
+const MiniSparkline: React.FC<{ values: number[]; color: string }> = ({ values, color }) => {
+  const max = Math.max(1, ...values);
+  const pts = values
+    .map((v, i) => {
+      const x = (i / Math.max(1, values.length - 1)) * 72;
+      const y = 20 - (v / max) * 16;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  return (
+    <svg width="72" height="22" viewBox="0 0 72 22" className="overflow-visible shrink-0">
+      <motion.polyline
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={pts}
+        initial={{ pathLength: 0, opacity: 0.4 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 0.65, ease: 'easeOut' }}
+      />
+    </svg>
+  );
+};
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
   onOpenQuickActions,
 }) => {
   const { user } = useAuth();
-  const { subjects, tasks, timetable, exams, notes, focusSessions, toggleTaskStatus } = useStudyData();
+  const { reduceEffects } = useTheme();
+  const {
+    subjects,
+    tasks,
+    timetable,
+    exams,
+    notes,
+    focusSessions,
+    studyPlan,
+    toggleTaskStatus,
+    regenerateStudyPlan,
+    updateStudyPlanStatus,
+  } = useStudyData();
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
+  const todayFormatted = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+
   const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
   const todayDayName = daysOfWeek[new Date().getDay()];
 
-  // Today's classes
   const todayClasses = timetable
     .filter(c => c.day === todayDayName)
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
@@ -47,206 +98,255 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
   const activeOrUpcomingClass = todayClasses.find(c => {
-    const [startH, startM] = c.startTime.split(':').map(Number);
     const [endH, endM] = c.endTime.split(':').map(Number);
-    const startMin = startH * 60 + startM;
-    const endMin = endH * 60 + endM;
-    return currentMinutes <= endMin;
+    return currentMinutes <= endH * 60 + endM;
   });
 
-  // Calculate today's focus minutes
   const todayStr = new Date().toISOString().split('T')[0];
   const todayFocusMinutes = focusSessions
     .filter(s => s.completedAt.startsWith(todayStr))
     .reduce((acc, s) => acc + s.durationMinutes, 0);
 
+  const totalFocusHours = useMemo(() => {
+    const totalMins = focusSessions.reduce((acc, s) => acc + s.durationMinutes, 0);
+    return Number((totalMins / 60).toFixed(1));
+  }, [focusSessions]);
+
   const dailyGoal = user?.studyGoalMinutesPerDay || 180;
   const focusGoalPercent = Math.min(100, Math.round((todayFocusMinutes / dailyGoal) * 100));
 
-  // Upcoming tasks
+  const completedTasksCount = tasks.filter(t => t.status === 'completed').length;
   const upcomingTasks = [...tasks]
     .filter(t => t.status !== 'completed')
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
     .slice(0, 5);
 
-  // Upcoming exams
   const upcomingExams = [...exams]
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .slice(0, 3);
 
-  // Recent notes
   const recentNotes = [...notes]
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
     .slice(0, 4);
 
-  // Overall syllabus completion
+  const weeklyActivity = useMemo(() => {
+    const days: { label: string; minutes: number; isToday: boolean }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      const label = d.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2);
+      const minutes = focusSessions
+        .filter(s => s.completedAt.startsWith(dateStr))
+        .reduce((acc, s) => acc + s.durationMinutes, 0);
+      days.push({ label, minutes, isToday: i === 0 });
+    }
+    return days;
+  }, [focusSessions]);
+
+  const maxWeeklyMinutes = Math.max(60, ...weeklyActivity.map(d => d.minutes));
+
   const totalTopics = subjects.reduce((acc, s) => acc + s.syllabusTopics.length, 0);
   const completedTopics = subjects.reduce(
     (acc, s) => acc + s.syllabusTopics.filter(t => t.completed).length,
     0
   );
-  const syllabusProgress = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
+  const overallMastery = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
+
+  const handleToggleTaskWithBurst = (task: Task) => {
+    const wasIncomplete = task.status !== 'completed';
+    toggleTaskStatus(task.id);
+    if (wasIncomplete && !reduceEffects) {
+      try {
+        confetti({ particleCount: 28, spread: 55, origin: { y: 0.7 } });
+      } catch {}
+    }
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in">
-      {/* 1. Apple Glass Header Greeting Banner */}
-      <div className="relative overflow-hidden apple-glass-card p-6 sm:p-8 rounded-3xl border border-white/70 dark:border-white/10 shadow-apple-glass dark:shadow-apple-glass-dark">
-        {/* Soft Pink and Blue Ambient Diffusion */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-[#F472B6]/15 via-[#0071E3]/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 w-60 h-60 bg-gradient-to-tr from-[#DEC5A6]/20 to-transparent rounded-full blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-white/70 dark:bg-white/10 text-[#0071E3] dark:text-[#38BDF8] border border-[#0071E3]/20 backdrop-blur-md">
-                {user?.university || 'Academic Workspace'} • {user?.semester || 'Term 2026'}
-              </span>
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {/* 1. Holographic Bento Hero with 3D Mastery Core */}
+      <GlowCard accent="cyan" animatedBorder className="p-6 sm:p-7 rounded-[24px]">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-muted-foreground">
+              <span className="text-primary">{todayFormatted}</span>
+              <span>•</span>
+              <span>{user?.university || 'Academic Workspace'}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="font-heading text-2xl sm:text-4xl font-bold tracking-tight text-hud-gradient">
               {greeting}, {user?.name?.split(' ')[0] || 'Student'}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-              Your personalized academic command system. You have{' '}
-              <span className="text-foreground font-semibold font-mono">{todayClasses.length} classes</span> today and{' '}
-              <span className="text-foreground font-semibold font-mono">{upcomingTasks.length} pending deadlines</span>.
+              You have{' '}
+              <span className="text-foreground font-semibold font-mono">{todayClasses.length} classes</span> today,{' '}
+              <span className="text-foreground font-semibold font-mono">{upcomingTasks.length} pending tasks</span>, and{' '}
+              <span className="text-primary font-semibold font-mono">{overallMastery}%</span> syllabus mastery.
             </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              <MagneticButton
+                onClick={() => onOpenQuickActions('task')}
+                className="px-3.5 py-2 rounded-xl text-xs font-medium border border-border bg-card/70 hover:border-primary/40 text-foreground gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5 text-primary" />
+                Quick Add
+              </MagneticButton>
+
+              <MagneticButton
+                onClick={() => onNavigate('focus')}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground shadow-hud-cyan gap-1.5"
+              >
+                <Timer className="w-3.5 h-3.5" />
+                Start Focus
+              </MagneticButton>
+
+              <MagneticButton
+                onClick={() => onNavigate('ai')}
+                className="px-3.5 py-2 rounded-xl text-xs font-medium bg-accent/15 border border-accent/35 text-accent gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                AI Tutor
+              </MagneticButton>
+            </div>
           </div>
 
-          {/* Quick Actions Button Bar */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button
-              size="sm"
-              variant="outline"
-              icon={<Timer className="w-3.5 h-3.5 text-[#0071E3]" />}
-              onClick={() => onNavigate('focus')}
-            >
-              Focus Mode
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              icon={<FileText className="w-3.5 h-3.5 text-[#F472B6]" />}
-              onClick={() => onOpenQuickActions('note')}
-            >
-              New Note
-            </Button>
-            <Button
-              size="sm"
-              icon={<Plus className="w-3.5 h-3.5" />}
-              onClick={() => onOpenQuickActions('task')}
-              className="bg-[#0071E3] hover:bg-[#005BB6] text-white shadow-sm"
-            >
-              Add Task
-            </Button>
+          <div className="flex items-center justify-center md:justify-end shrink-0">
+            {reduceEffects ? (
+              <Interactive3DCore
+                size={150}
+                label={`${overallMastery}% Mastery`}
+                sublabel="Click to Focus"
+                onClick={() => onNavigate('focus')}
+              />
+            ) : (
+              <Suspense
+                fallback={
+                  <Interactive3DCore
+                    size={150}
+                    label={`${overallMastery}% Mastery`}
+                    sublabel="Loading 3D Core..."
+                    onClick={() => onNavigate('focus')}
+                  />
+                }
+              >
+                <MasteryCoreScene
+                  masteryPercent={overallMastery}
+                  onActivate={() => onNavigate('focus')}
+                />
+              </Suspense>
+            )}
           </div>
         </div>
-      </div>
+      </GlowCard>
 
-      {/* 2. Apple Glass Metric Pills Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Streak card (Blush Pink Accent) */}
-        <div className="apple-glass-card p-5 rounded-2xl space-y-2 relative overflow-hidden group">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Study Streak</span>
-            <span className="text-[#FB7185] font-bold text-xs bg-[#FFF5F7] dark:bg-[#FB7185]/15 px-2.5 py-0.5 rounded-full border border-[#FB7185]/30">
-              🔥 {user?.streak || 1} Days
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-foreground">
-            {user?.streak || 1} <span className="text-xs font-normal text-muted-foreground">Days in a row</span>
-          </div>
-          <div className="w-full bg-black/[0.05] dark:bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-gradient-to-r from-[#FB7185] to-[#F472B6] h-full rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(100, ((user?.streak || 1) / 30) * 100)}%` }}
-            />
-          </div>
-        </div>
+      {/* 2. Four Interactive 3D-Tilt + Glow KPI Cards with CountUp & Sparklines */}
+      <StaggerChildren className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StaggerItem>
+          <Tilt3DCard onClick={() => onNavigate('analytics')} className="cursor-pointer rounded-[20px]">
+            <GlowCard accent="cyan" className="p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Study Hours</span>
+                <div className="w-8 h-8 rounded-xl bg-primary/15 flex items-center justify-center text-primary">
+                  <Clock className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-end justify-between gap-2">
+                <div className="text-2xl font-bold font-mono text-foreground">
+                  <CountUp value={totalFocusHours} decimals={1} suffix="h" />
+                </div>
+                <MiniSparkline values={weeklyActivity.map(d => d.minutes)} color="#38BDF8" />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                <span className="font-mono text-foreground font-medium">{todayFocusMinutes}m</span> logged today
+              </p>
+            </GlowCard>
+          </Tilt3DCard>
+        </StaggerItem>
 
-        {/* Focus time today (Apple Blue Accent) */}
-        <div
-          onClick={() => onNavigate('focus')}
-          className="apple-glass-card p-5 rounded-2xl space-y-2 cursor-pointer group"
-        >
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Today's Focus Time</span>
-            <span className="text-xs font-mono text-[#0071E3] dark:text-[#38BDF8] font-semibold">{focusGoalPercent}%</span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-foreground">
-            {todayFocusMinutes} <span className="text-xs font-normal text-muted-foreground">/ {dailyGoal} mins</span>
-          </div>
-          <div className="w-full bg-black/[0.05] dark:bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-[#0071E3] h-full rounded-full transition-all duration-500"
-              style={{ width: `${focusGoalPercent}%` }}
-            />
-          </div>
-        </div>
+        <StaggerItem>
+          <Tilt3DCard onClick={() => onNavigate('tasks')} className="cursor-pointer rounded-[20px]">
+            <GlowCard accent="cyan" className="p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Tasks Completed</span>
+                <div className="w-8 h-8 rounded-xl bg-success/15 flex items-center justify-center text-success">
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-bold font-mono text-foreground">
+                <CountUp value={completedTasksCount} />
+                <span className="text-xs font-normal text-muted-foreground"> / {tasks.length}</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {upcomingTasks[0] ? `Next: ${upcomingTasks[0].title}` : 'All tasks completed'}
+              </p>
+            </GlowCard>
+          </Tilt3DCard>
+        </StaggerItem>
 
-        {/* Pending Tasks (Warm Creme Accent) */}
-        <div
-          onClick={() => onNavigate('tasks')}
-          className="apple-glass-card p-5 rounded-2xl space-y-2 cursor-pointer group"
-        >
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Assignments & Tasks</span>
-            <span className="text-xs font-mono text-[#DB2777] dark:text-[#FDA4AF] font-semibold">{upcomingTasks.length} Left</span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-foreground">
-            {tasks.filter(t => t.status === 'completed').length} / {tasks.length}{' '}
-            <span className="text-xs font-normal text-muted-foreground">Done</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground truncate">
-            {upcomingTasks[0] ? `Next: ${upcomingTasks[0].title}` : 'All caught up!'}
-          </p>
-        </div>
+        <StaggerItem>
+          <Tilt3DCard className="rounded-[20px]">
+            <GlowCard accent="gold" className="p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Current Streak</span>
+                <div className="w-8 h-8 rounded-xl bg-accent/20 flex items-center justify-center text-accent">
+                  <Flame className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-bold font-mono text-foreground">
+                <CountUp value={user?.streak || 1} />{' '}
+                <span className="text-xs font-normal text-muted-foreground">Days</span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, ((user?.streak || 1) / 30) * 100)}%` }}
+                  transition={{ duration: 0.5, ease: 'easeOut' }}
+                  className="bg-gradient-to-r from-primary to-accent h-full rounded-full"
+                />
+              </div>
+            </GlowCard>
+          </Tilt3DCard>
+        </StaggerItem>
 
-        {/* Syllabus Progress */}
-        <div
-          onClick={() => onNavigate('subjects')}
-          className="apple-glass-card p-5 rounded-2xl space-y-2 cursor-pointer group"
-        >
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Syllabus Mastery</span>
-            <span className="text-xs font-mono text-[#059669] dark:text-[#34D399] font-semibold">{syllabusProgress}%</span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-foreground">
-            {completedTopics} / {totalTopics}{' '}
-            <span className="text-xs font-normal text-muted-foreground">Topics</span>
-          </div>
-          <div className="w-full bg-black/[0.05] dark:bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-gradient-to-r from-[#10B981] to-[#38BDF8] h-full rounded-full transition-all duration-500"
-              style={{ width: `${syllabusProgress}%` }}
-            />
-          </div>
-        </div>
-      </div>
+        <StaggerItem>
+          <Tilt3DCard onClick={() => onNavigate('exams')} className="cursor-pointer rounded-[20px]">
+            <GlowCard accent="crimson" className="p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Upcoming Exams</span>
+                <div className="w-8 h-8 rounded-xl bg-danger/15 flex items-center justify-center text-danger">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-bold font-mono text-foreground">
+                <CountUp value={exams.length} />
+              </div>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {upcomingExams[0] ? `Next: ${upcomingExams[0].title}` : 'No exams scheduled'}
+              </p>
+            </GlowCard>
+          </Tilt3DCard>
+        </StaggerItem>
+      </StaggerChildren>
 
-      {/* 3. Main Two-Column Grid */}
+      {/* 3. Main Responsive Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column (2 Cols) */}
+        {/* Left Section (2 cols) */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Today's Timetable Widget */}
-          <div className="apple-glass-card rounded-3xl p-6 shadow-apple-glass dark:shadow-apple-glass-dark space-y-4">
+          <GlowCard accent="cyan" className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#0071E3]" />
-                <h2 className="text-sm font-semibold text-foreground">Today's Timetable ({todayDayName})</h2>
+                <Calendar className="w-4 h-4 text-primary" />
+                <h2 className="font-heading text-sm font-semibold text-foreground">Today's Schedule ({todayDayName})</h2>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onNavigate('timetable')}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
+              <Button variant="ghost" size="sm" onClick={() => onNavigate('timetable')} className="text-xs">
                 Full Week <ArrowRight className="w-3 h-3 ml-1" />
               </Button>
             </div>
 
             {todayClasses.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-black/[0.08] dark:border-white/[0.1] rounded-2xl">
-                No classes scheduled for today. Great day for deep focus study!
+              <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-border rounded-2xl">
+                No classes scheduled for today.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -259,33 +359,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       key={cls.id}
                       className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
                         isCurrent
-                          ? 'border-[#0071E3]/40 bg-[#0071E3]/8 dark:bg-[#0071E3]/15 shadow-sm'
-                          : 'border-black/[0.05] dark:border-white/[0.06] bg-white/40 dark:bg-white/[0.03] hover:bg-white/70 dark:hover:bg-white/[0.06]'
+                          ? 'border-primary/50 bg-primary/10 shadow-hud-cyan/30'
+                          : 'border-border/70 bg-card/50 hover:bg-card'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-2.5 h-10 rounded-full"
-                          style={{ backgroundColor: subject?.color || '#0071E3' }}
+                          className="w-1.5 h-10 rounded-full shrink-0"
+                          style={{ backgroundColor: subject?.color || '#38BDF8' }}
                         />
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-foreground">
+                            <span className="text-xs font-semibold text-foreground truncate">
                               {subject?.code}: {subject?.name}
                             </span>
                             {isCurrent && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#0071E3]/20 text-[#0071E3] dark:text-[#38BDF8] font-mono font-medium animate-pulse border border-[#0071E3]/30">
-                                Live Now
-                              </span>
+                              <Badge variant="primary" size="sm" className="font-mono animate-pulse">
+                                Up Next
+                              </Badge>
                             )}
                           </div>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                             {cls.room} • {cls.faculty} ({cls.type})
                           </p>
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="text-right shrink-0 pl-3">
                         <span className="text-xs font-mono font-semibold text-foreground">
                           {formatTime(cls.startTime)} - {formatTime(cls.endTime)}
                         </span>
@@ -295,28 +395,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 })}
               </div>
             )}
-          </div>
+          </GlowCard>
 
-          {/* Pending Tasks with Apple Pill Styling */}
-          <div className="apple-glass-card rounded-3xl p-6 shadow-apple-glass dark:shadow-apple-glass-dark space-y-4">
+          <GlowCard accent="cyan" className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                <h2 className="text-sm font-semibold text-foreground">Assignments & Deadlines</h2>
+                <CheckCircle2 className="w-4 h-4 text-success" />
+                <h2 className="font-heading text-sm font-semibold text-foreground">Priority Tasks</h2>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onNavigate('tasks')}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
+              <Button variant="ghost" size="sm" onClick={() => onNavigate('tasks')} className="text-xs">
                 All Tasks ({tasks.length}) <ArrowRight className="w-3 h-3 ml-1" />
               </Button>
             </div>
 
             {upcomingTasks.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-black/[0.08] dark:border-white/[0.1] rounded-2xl">
-                ✨ All assignments completed!
+              <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-border rounded-2xl">
+                All assignments completed.
               </div>
             ) : (
               <div className="space-y-2">
@@ -327,19 +421,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   return (
                     <div
                       key={t.id}
-                      className="flex items-center justify-between p-3.5 rounded-2xl border border-black/[0.05] dark:border-white/[0.06] bg-white/40 dark:bg-white/[0.03] hover:border-[#0071E3]/40 transition-colors group"
+                      className="flex items-center justify-between p-3.5 rounded-2xl border border-border/70 bg-card/50 hover:border-primary/40 transition-colors group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <input
                           type="checkbox"
                           checked={t.status === 'completed'}
-                          onChange={() => toggleTaskStatus(t.id)}
-                          className="w-4 h-4 rounded-md border-border text-[#0071E3] focus:ring-[#0071E3] cursor-pointer accent-[#0071E3]"
+                          onChange={() => handleToggleTaskWithBurst(t)}
+                          className="w-4 h-4 rounded-md border-border cursor-pointer accent-primary"
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-medium text-foreground truncate group-hover:text-[#0071E3] transition-colors">
-                            {t.title}
-                          </p>
+                          <p className="text-xs font-medium text-foreground truncate">{t.title}</p>
                           <div className="flex items-center gap-2 mt-0.5">
                             {subject && (
                               <span
@@ -353,51 +445,80 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 {subject.code}
                               </span>
                             )}
-                            <span className="text-[10px] text-muted-foreground">
-                              {t.category}
-                            </span>
+                            <span className="text-[10px] text-muted-foreground capitalize">{t.category}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Badge
-                          variant={isUrgent ? 'danger' : 'default'}
-                          size="sm"
-                          className="font-mono"
-                        >
-                          {getRelativeTimeString(t.dueDate)}
-                        </Badge>
-                      </div>
+                      <Badge variant={isUrgent ? 'danger' : 'default'} size="sm" className="font-mono shrink-0">
+                        {getRelativeTimeString(t.dueDate)}
+                      </Badge>
                     </div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </GlowCard>
         </div>
 
-        {/* Right Column (1 Col) */}
+        {/* Right Section (1 col) */}
         <div className="space-y-6">
-          {/* Upcoming Examinations Countdown */}
-          <div className="apple-glass-card rounded-3xl p-6 shadow-apple-glass dark:shadow-apple-glass-dark space-y-4">
+          <GlowCard accent="cyan" className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-[#F472B6]" />
-                <h2 className="text-sm font-semibold text-foreground">Upcoming Exams</h2>
+                <BarChart3 className="w-4 h-4 text-primary" />
+                <h2 className="font-heading text-sm font-semibold text-foreground">Weekly Study Activity</h2>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onNavigate('exams')}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
+              <span className="text-[11px] font-mono text-primary">{focusGoalPercent}% daily goal</span>
+            </div>
+
+            <div className="flex items-end justify-between gap-2 h-28 pt-2">
+              {weeklyActivity.map((day, i) => {
+                const heightPct = day.minutes > 0 ? Math.max(12, Math.round((day.minutes / maxWeeklyMinutes) * 100)) : 6;
+                return (
+                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+                    <span className="text-[10px] font-mono text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                      {day.minutes}m
+                    </span>
+                    <div className="w-full bg-muted/60 rounded-lg h-full flex items-end overflow-hidden p-0.5">
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: `${heightPct}%` }}
+                        transition={{ type: 'spring', stiffness: 220, damping: 24, delay: i * 0.03 }}
+                        className={`w-full rounded-md ${
+                          day.isToday ? 'bg-accent shadow-hud-gold' : day.minutes > 0 ? 'bg-primary' : 'bg-border/60'
+                        }`}
+                      />
+                    </div>
+                    <span className={`text-[10px] font-mono ${day.isToday ? 'font-bold text-foreground' : 'text-muted-foreground'}`}>
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-border/70 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Daily Goal Progress</span>
+              <span className="font-mono font-semibold text-foreground">
+                {todayFocusMinutes} / {dailyGoal}m
+              </span>
+            </div>
+          </GlowCard>
+
+          <GlowCard accent="crimson" className="p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-accent" />
+                <h2 className="font-heading text-sm font-semibold text-foreground">Upcoming Exams</h2>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => onNavigate('exams')} className="text-xs">
                 Plan <ArrowRight className="w-3 h-3 ml-1" />
               </Button>
             </div>
 
             {upcomingExams.length === 0 ? (
-              <div className="py-6 text-center text-xs text-muted-foreground border border-dashed border-black/[0.08] dark:border-white/[0.1] rounded-2xl">
+              <div className="py-6 text-center text-xs text-muted-foreground border border-dashed border-border rounded-2xl">
                 No upcoming exams registered.
               </div>
             ) : (
@@ -415,45 +536,40 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div
                       key={exam.id}
                       onClick={() => onNavigate('exams')}
-                      className="p-4 rounded-2xl border border-black/[0.05] dark:border-white/[0.06] bg-white/40 dark:bg-white/[0.03] hover:border-[#F472B6]/40 transition-colors cursor-pointer space-y-2.5"
+                      className="p-3.5 rounded-2xl border border-border/70 bg-card/50 hover:border-primary/40 transition-colors cursor-pointer space-y-2.5"
                     >
-                      <div className="flex items-start justify-between">
-                        <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
                           <span
                             className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border"
                             style={{
-                              backgroundColor: `${subject?.color || '#0071E3'}15`,
-                              color: subject?.color || '#0071E3',
-                              borderColor: `${subject?.color || '#0071E3'}30`,
+                              backgroundColor: `${subject?.color || '#38BDF8'}15`,
+                              color: subject?.color || '#38BDF8',
+                              borderColor: `${subject?.color || '#38BDF8'}30`,
                             }}
                           >
                             {subject?.code || 'EXAM'}
                           </span>
-                          <h3 className="text-xs font-semibold text-foreground mt-1.5">{exam.title}</h3>
+                          <h3 className="text-xs font-semibold text-foreground mt-1.5 truncate">{exam.title}</h3>
                           <p className="text-[11px] text-muted-foreground">
-                            {formatDate(exam.date)} at {formatTime(exam.startTime)}
+                            {formatDate(exam.date)} • {formatTime(exam.startTime)}
                           </p>
                         </div>
 
-                        <div className="text-right">
-                          <span className={`text-xl font-extrabold font-mono ${diffDays <= 7 ? 'text-[#E11D48] dark:text-[#FDA4AF]' : 'text-[#0071E3] dark:text-[#38BDF8]'}`}>
-                            {diffDays <= 0 ? 'Today!' : `${diffDays}d`}
+                        <div className="text-right shrink-0">
+                          <span className={`text-lg font-bold font-mono ${diffDays <= 7 ? 'text-danger' : 'text-foreground'}`}>
+                            {diffDays <= 0 ? 'Today' : `${diffDays}d`}
                           </span>
-                          <p className="text-[10px] text-muted-foreground">countdown</p>
                         </div>
                       </div>
 
-                      {/* Readiness bar */}
-                      <div className="space-y-1 pt-1 border-t border-black/[0.04] dark:border-white/[0.06]">
+                      <div className="space-y-1 pt-1 border-t border-border/60">
                         <div className="flex justify-between text-[10px] text-muted-foreground">
-                          <span>Syllabus Readiness</span>
+                          <span>Mastery</span>
                           <span className="font-mono font-medium text-foreground">{readinessPct}%</span>
                         </div>
-                        <div className="w-full bg-black/[0.05] dark:bg-white/[0.08] rounded-full h-1 overflow-hidden">
-                          <div
-                            className="bg-gradient-to-r from-[#F472B6] to-[#0071E3] h-full rounded-full transition-all"
-                            style={{ width: `${readinessPct}%` }}
-                          />
+                        <div className="w-full bg-muted rounded-full h-1 overflow-hidden">
+                          <div className="bg-primary h-full rounded-full transition-all" style={{ width: `${readinessPct}%` }} />
                         </div>
                       </div>
                     </div>
@@ -461,72 +577,114 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 })}
               </div>
             )}
-          </div>
+          </GlowCard>
 
-          {/* Apple Intelligence Style AI Assistant Card (Holographic Pink & Blue Light) */}
-          <div className="relative overflow-hidden apple-glass-card rounded-3xl p-6 shadow-apple-glass dark:shadow-apple-glass-dark border border-white/80 dark:border-white/10 space-y-3">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-[#F472B6]/25 to-[#0071E3]/20 rounded-full blur-2xl pointer-events-none" />
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#0071E3] via-[#38BDF8] to-[#F472B6] p-[1px]">
-                <div className="w-full h-full bg-white dark:bg-[#1C1917] rounded-full flex items-center justify-center">
-                  <Sparkles className="w-3.5 h-3.5 text-[#0071E3]" />
-                </div>
-              </div>
-              <h2 className="text-sm font-semibold text-foreground">AI Study Assistant</h2>
-            </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Synthesize difficult lecture concepts, generate active recall flashcards, and build exam revision schedules.
-            </p>
-            <Button
-              size="sm"
-              className="w-full bg-gradient-to-r from-[#0071E3] to-[#005BB6] hover:opacity-95 text-white gap-2 shadow-sm rounded-xl"
-              onClick={() => onNavigate('ai')}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Open Assistant
-            </Button>
-          </div>
-
-          {/* Recent Notes */}
-          <div className="apple-glass-card rounded-3xl p-6 shadow-apple-glass dark:shadow-apple-glass-dark space-y-3">
+          <GlowCard accent="cyan" className="p-6 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#F472B6]" />
-                <h2 className="text-sm font-semibold text-foreground">Recent Notes</h2>
+                <FileText className="w-4 h-4 text-primary" />
+                <h2 className="font-heading text-sm font-semibold text-foreground">Quick Notes</h2>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onNavigate('notes')}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                All Notes <ArrowRight className="w-3 h-3 ml-1" />
+              <Button variant="ghost" size="sm" onClick={() => onNavigate('notes')} className="text-xs">
+                All <ArrowRight className="w-3 h-3 ml-1" />
               </Button>
             </div>
 
-            <div className="space-y-2">
-              {recentNotes.map(n => {
-                const subject = subjects.find(s => s.id === n.subjectId);
-                return (
-                  <div
-                    key={n.id}
-                    onClick={() => onNavigate('notes')}
-                    className="p-3 rounded-2xl border border-black/[0.04] dark:border-white/[0.06] bg-white/40 dark:bg-white/[0.03] hover:bg-white/70 dark:hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center justify-between"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="text-xs font-medium text-foreground truncate">{n.title}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">
-                        {subject ? subject.code : 'General'} • {n.tags.slice(0, 2).join(', ')}
-                      </p>
+            {recentNotes.length === 0 ? (
+              <div className="py-5 text-center text-xs text-muted-foreground border border-dashed border-border rounded-2xl">
+                No notes yet.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {recentNotes.map(n => {
+                  const subject = subjects.find(s => s.id === n.subjectId);
+                  return (
+                    <div
+                      key={n.id}
+                      onClick={() => onNavigate('notes')}
+                      className="p-3 rounded-xl border border-border/60 bg-card/50 hover:bg-card transition-colors cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-foreground truncate">{n.title}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {subject ? subject.code : 'General'} • {n.tags.slice(0, 2).join(', ')}
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                        {formatDate(n.updatedAt)}
+                      </span>
                     </div>
-                    <span className="text-[10px] font-mono text-muted-foreground shrink-0">
-                      {formatDate(n.updatedAt)}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+            )}
+
+            <Button
+              size="sm"
+              variant="secondary"
+              className="w-full mt-2"
+              icon={<Sparkles className="w-3.5 h-3.5 text-accent" />}
+              onClick={() => onNavigate('ai')}
+            >
+              Ask AI Study Assistant
+            </Button>
+          </GlowCard>
+
+          <GlowCard accent="gold" className="p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-accent" />
+                <h2 className="font-heading text-sm font-semibold text-foreground">Adaptive Study Plan</h2>
+              </div>
+              <button
+                onClick={() => regenerateStudyPlan()}
+                className="text-[11px] font-medium text-primary hover:underline"
+              >
+                {studyPlan.length > 0 ? 'Refresh' : 'Generate'}
+              </button>
             </div>
-          </div>
+
+            {studyPlan.filter(p => p.status === 'pending').length === 0 ? (
+              <div className="py-5 text-center text-xs text-muted-foreground border border-dashed border-border rounded-2xl space-y-2">
+                <p>No active adaptive sessions.</p>
+                <Button size="sm" variant="outline" onClick={() => regenerateStudyPlan()}>
+                  Generate Personalized Plan
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {studyPlan
+                  .filter(p => p.status === 'pending')
+                  .slice(0, 3)
+                  .map(item => (
+                    <div key={item.id} className="p-3 rounded-xl border border-border/70 bg-card/50 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-muted text-foreground">
+                          {item.subjectCode} • {item.durationMinutes}m
+                        </span>
+                        <span className="text-[10px] font-mono text-muted-foreground">{item.scheduledDate}</span>
+                      </div>
+                      <p className="text-xs font-medium text-foreground truncate">{item.topicTitle}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{item.reason}</p>
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          onClick={() => updateStudyPlanStatus(item.id, 'completed')}
+                          className="text-[10px] px-2.5 py-1 rounded-lg bg-success/15 text-success font-semibold hover:bg-success/25"
+                        >
+                          Done
+                        </button>
+                        <button
+                          onClick={() => updateStudyPlanStatus(item.id, 'missed')}
+                          className="text-[10px] px-2.5 py-1 rounded-lg bg-danger/10 text-danger font-semibold hover:bg-danger/20"
+                        >
+                          Missed (Reschedule)
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </GlowCard>
         </div>
       </div>
     </div>

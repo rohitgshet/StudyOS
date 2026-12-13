@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useStudyData } from '../../context/StudyDataContext';
-import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { Button } from '../common/Button';
-import { Input } from '../common/Input';
+import { Interactive3DCore } from '../common/Interactive3DCore';
+
+const FocusOrbScene = lazy(() => import('../three/FocusOrbScene'));
 import { useToast } from '../common/Toast';
 import { sound } from '../../lib/sound';
 import {
@@ -14,33 +16,30 @@ import {
   VolumeX,
   Maximize2,
   Minimize2,
-  Sparkles,
-  BookOpen,
-  CheckCircle2,
   CloudRain,
   Radio,
   Waves,
 } from 'lucide-react';
-import { formatTime, formatDate } from '../../lib/utils';
+import { formatDate } from '../../lib/utils';
 import confetti from 'canvas-confetti';
 
 type SessionType = 'pomodoro' | 'short_break' | 'long_break' | 'custom';
 
 export const FocusModeView: React.FC = () => {
   const { subjects, tasks, focusSessions, logFocusSession } = useStudyData();
-  const { user } = useAuth();
+  const { reduceEffects } = useTheme();
   const toast = useToast();
 
   const [sessionType, setSessionType] = useState<SessionType>('pomodoro');
+  const [customMinutes, setCustomMinutes] = useState<number>(50);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(subjects[0]?.id || '');
   const [selectedTaskId, setSelectedTaskId] = useState<string>('');
-  const [sessionNotes, setSessionNotes] = useState('');
 
   const durations: Record<SessionType, number> = {
     pomodoro: 25 * 60,
     short_break: 5 * 60,
     long_break: 15 * 60,
-    custom: 50 * 60,
+    custom: customMinutes * 60,
   };
 
   const [timeLeft, setTimeLeft] = useState<number>(durations.pomodoro);
@@ -59,7 +58,7 @@ export const FocusModeView: React.FC = () => {
   };
 
   useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
 
     if (isActive && timeLeft > 0) {
       interval = setInterval(() => {
@@ -83,9 +82,9 @@ export const FocusModeView: React.FC = () => {
           type: sessionType,
           subjectId: selectedSubjectId || undefined,
           taskId: selectedTaskId || undefined,
-          notes: sessionNotes || 'Focused study block',
+          notes: 'Focused study block',
         });
-        toast.success(`Completed ${durationMins}m focus session! Streak updated 🔥`);
+        toast.success(`Completed ${durationMins}m focus session`);
       } else {
         toast.info('Break completed! Ready for another study block?');
       }
@@ -128,7 +127,8 @@ export const FocusModeView: React.FC = () => {
   const seconds = timeLeft % 60;
   const timeFormatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
-  const progressPercent = ((durations[sessionType] - timeLeft) / durations[sessionType]) * 100;
+  const totalDur = Math.max(1, durations[sessionType]);
+  const progressPercent = ((totalDur - timeLeft) / totalDur) * 100;
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todaySessions = focusSessions.filter(s => s.completedAt.startsWith(todayStr));
@@ -144,87 +144,88 @@ export const FocusModeView: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Timer className="w-5 h-5 text-[#0071E3]" />
-            Distraction-Free Focus Mode
+          <h1 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Timer className="w-5 h-5 text-primary" />
+            Focus Mode
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Pomodoro timer, scientifically tuned ambient noise, and session tracking.
+            Calm, distraction-free Pomodoro timer with synthesized ambient soundscapes.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-            onClick={toggleFullscreen}
-          >
-            {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          icon={isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+          onClick={toggleFullscreen}
+          className="self-start sm:self-auto"
+        >
+          {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+        </Button>
       </div>
 
-      {/* Main Focus Center */}
+      {/* Main Focus Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Timer Core (8 Cols) */}
-        <div className="lg:col-span-8 apple-glass-card rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center shadow-apple-glass dark:shadow-apple-glass-dark relative overflow-hidden space-y-8">
-          {/* Subtle Ambient Glow inside Timer Card */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-gradient-to-tr from-[#0071E3]/10 via-[#F472B6]/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-
-          {/* Session Type Selectors (Apple Glass Capsule) */}
-          <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-white/60 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] rounded-full backdrop-blur-md shadow-2xs">
-            <button
-              onClick={() => handleSelectSessionType('pomodoro')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                sessionType === 'pomodoro'
-                  ? 'bg-[#0071E3] text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Pomodoro (25m)
-            </button>
-            <button
-              onClick={() => handleSelectSessionType('short_break')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                sessionType === 'short_break'
-                  ? 'bg-[#10B981] text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Short Break (5m)
-            </button>
-            <button
-              onClick={() => handleSelectSessionType('long_break')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                sessionType === 'long_break'
-                  ? 'bg-[#38BDF8] text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Long Break (15m)
-            </button>
-            <button
-              onClick={() => handleSelectSessionType('custom')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                sessionType === 'custom'
-                  ? 'bg-[#F472B6] text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Deep Work (50m)
-            </button>
+        <div className="lg:col-span-8 apple-glass-card rounded-[24px] p-8 sm:p-10 flex flex-col items-center justify-center relative overflow-hidden space-y-7">
+          {/* Session Mode Selector */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 p-1.5 bg-muted/70 border border-border rounded-full">
+            {[
+              { id: 'pomodoro' as const, label: 'Focus (25m)' },
+              { id: 'short_break' as const, label: 'Short Break (5m)' },
+              { id: 'long_break' as const, label: 'Long Break (15m)' },
+              { id: 'custom' as const, label: `Custom (${customMinutes}m)` },
+            ].map(m => (
+              <button
+                key={m.id}
+                onClick={() => handleSelectSessionType(m.id)}
+                className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all ${
+                  sessionType === m.id
+                    ? 'bg-[#252522] text-[#F7F5F0] dark:bg-[#B3B69A] dark:text-[#111210] shadow-subtle'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
           </div>
 
-          {/* Big Circular Clock Display */}
+          {sessionType === 'custom' && !isActive && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground animate-fade-in">
+              <span>Custom duration:</span>
+              <input
+                type="number"
+                min={5}
+                max={180}
+                value={customMinutes}
+                onChange={e => {
+                  const val = Math.max(5, Math.min(180, Number(e.target.value) || 25));
+                  setCustomMinutes(val);
+                  setTimeLeft(val * 60);
+                }}
+                className="w-16 bg-card border border-border rounded-lg px-2 py-1 text-center font-mono text-foreground outline-none focus:border-primary"
+              />
+              <span>mins</span>
+            </div>
+          )}
+
+          {/* Circular Timer Ring with Audio-Reactive 3D Focus Orb */}
           <div className="relative flex items-center justify-center">
-            {/* SVG Circular Progress Ring */}
-            <svg className="w-72 h-72 sm:w-80 sm:h-80 -rotate-90 transform" viewBox="0 0 100 100">
+            <div className="absolute inset-0 flex items-center justify-center opacity-70">
+              {reduceEffects ? (
+                <Interactive3DCore size={220} active={isActive} />
+              ) : (
+                <Suspense fallback={<Interactive3DCore size={220} active={isActive} />}>
+                  <FocusOrbScene isActive={isActive} ambientSound={ambientSound} />
+                </Suspense>
+              )}
+            </div>
+            <svg className="relative z-10 w-72 h-72 sm:w-80 sm:h-80 -rotate-90 transform pointer-events-none" viewBox="0 0 100 100">
               <circle
                 cx="50"
                 cy="50"
                 r="44"
-                className="text-black/[0.05] dark:text-white/[0.08] stroke-current"
+                className="text-muted stroke-current"
                 strokeWidth="3.5"
                 fill="transparent"
               />
@@ -232,7 +233,7 @@ export const FocusModeView: React.FC = () => {
                 cx="50"
                 cy="50"
                 r="44"
-                className="text-[#0071E3] stroke-current transition-all duration-300 drop-shadow-[0_0_12px_rgba(0,113,227,0.35)]"
+                className="text-primary stroke-current transition-all duration-150"
                 strokeWidth="3.5"
                 strokeDasharray="276.46"
                 strokeDashoffset={276.46 - (276.46 * progressPercent) / 100}
@@ -241,25 +242,24 @@ export const FocusModeView: React.FC = () => {
               />
             </svg>
 
-            {/* Inner Time Digits */}
-            <div className="absolute flex flex-col items-center justify-center text-center">
+            <div className="absolute z-10 flex flex-col items-center justify-center text-center pointer-events-none">
               <span className="text-6xl sm:text-7xl font-bold font-mono tracking-tighter text-foreground">
                 {timeFormatted}
               </span>
-              <span className="text-xs uppercase tracking-widest text-muted-foreground font-mono mt-1 font-medium">
+              <span className="text-[11px] uppercase tracking-widest text-muted-foreground font-mono mt-1.5">
                 {isActive ? 'Session in progress' : 'Ready to focus'}
               </span>
             </div>
           </div>
 
-          {/* Controls: Play / Pause / Reset */}
-          <div className="relative z-10 flex items-center gap-4">
+          {/* Controls */}
+          <div className="flex items-center gap-3">
             <Button
               size="lg"
               variant={isActive ? 'secondary' : 'primary'}
-              icon={isActive ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+              icon={isActive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
               onClick={() => setIsActive(!isActive)}
-              className="px-8 py-3 text-base shadow-md font-semibold bg-[#0071E3] hover:bg-[#005BB6] text-white rounded-2xl"
+              className="px-8"
             >
               {isActive ? 'Pause' : 'Start Focus'}
             </Button>
@@ -273,20 +273,19 @@ export const FocusModeView: React.FC = () => {
                 setTimeLeft(durations[sessionType]);
               }}
               title="Reset Timer"
-              className="rounded-2xl"
             >
               Reset
             </Button>
           </div>
 
-          {/* Active Target Task/Subject Binding */}
-          <div className="relative z-10 w-full max-w-md pt-5 border-t border-black/[0.05] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          {/* Subject & Task Selector */}
+          <div className="w-full max-w-md pt-5 border-t border-border/70 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block text-muted-foreground mb-1">Focusing On Subject:</label>
+              <label className="block text-muted-foreground mb-1">Subject</label>
               <select
                 value={selectedSubjectId}
                 onChange={e => setSelectedSubjectId(e.target.value)}
-                className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground rounded-xl px-3 py-1.5 outline-none backdrop-blur-md"
+                className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground rounded-xl px-3 py-2 outline-none"
               >
                 <option value="">General Study</option>
                 {subjects.map(s => (
@@ -296,11 +295,11 @@ export const FocusModeView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-muted-foreground mb-1">Linked Task:</label>
+              <label className="block text-muted-foreground mb-1">Linked Task</label>
               <select
                 value={selectedTaskId}
                 onChange={e => setSelectedTaskId(e.target.value)}
-                className="w-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.12] text-foreground rounded-xl px-3 py-1.5 outline-none backdrop-blur-md"
+                className="w-full bg-card/80 dark:bg-white/[0.04] border border-border text-foreground rounded-xl px-3 py-2 outline-none"
               >
                 <option value="">None (Free study)</option>
                 {tasks.filter(t => t.status !== 'completed').map(t => (
@@ -311,24 +310,23 @@ export const FocusModeView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Ambient Audio & Stats Panel (4 Cols) */}
+        {/* Right Ambient Audio & Session Log (4 Cols) */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Ambient Sound Synthesizer (Apple Glass) */}
-          <div className="apple-glass-card rounded-3xl p-6 shadow-apple-glass dark:shadow-apple-glass-dark space-y-4">
+          <div className="apple-glass-card rounded-[20px] p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Radio className="w-4 h-4 text-[#0071E3]" />
-                <h3 className="text-sm font-semibold text-foreground">Ambient Soundscapes</h3>
+                <Radio className="w-4 h-4 text-primary" />
+                <h3 className="font-heading text-sm font-semibold text-foreground">Ambient Audio</h3>
               </div>
               {ambientSound !== 'off' && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#0071E3]/20 text-[#0071E3] dark:text-[#38BDF8] font-mono animate-pulse border border-[#0071E3]/30">
-                  Playing
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/20 text-foreground font-mono">
+                  Active
                 </span>
               )}
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Synthesized directly inside your browser via Web Audio API without network streams.
+              Synthesized directly in-browser via Web Audio API for uninterrupted focus.
             </p>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -336,35 +334,35 @@ export const FocusModeView: React.FC = () => {
                 onClick={() => setAmbientSound(ambientSound === 'rain' ? 'off' : 'rain')}
                 className={`p-3 rounded-2xl border flex items-center gap-2 transition-all ${
                   ambientSound === 'rain'
-                    ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#7DD3FC] font-semibold shadow-2xs'
-                    : 'border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-white/[0.03] hover:bg-white/80 dark:hover:bg-white/[0.06] text-foreground'
+                    ? 'border-primary bg-primary/15 text-foreground font-semibold'
+                    : 'border-border bg-card/50 hover:bg-card text-foreground'
                 }`}
               >
-                <CloudRain className="w-4 h-4 text-[#38BDF8]" />
-                Rain Storm
+                <CloudRain className="w-4 h-4 text-primary" />
+                Rain
               </button>
 
               <button
                 onClick={() => setAmbientSound(ambientSound === 'binaural' ? 'off' : 'binaural')}
                 className={`p-3 rounded-2xl border flex items-center gap-2 transition-all ${
                   ambientSound === 'binaural'
-                    ? 'border-[#F472B6] bg-[#F472B6]/15 text-[#DB2777] dark:text-[#F9A8D4] font-semibold shadow-2xs'
-                    : 'border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-white/[0.03] hover:bg-white/80 dark:hover:bg-white/[0.06] text-foreground'
+                    ? 'border-primary bg-primary/15 text-foreground font-semibold'
+                    : 'border-border bg-card/50 hover:bg-card text-foreground'
                 }`}
               >
-                <Waves className="w-4 h-4 text-[#F472B6]" />
-                Alpha Waves
+                <Waves className="w-4 h-4 text-accent" />
+                Binaural
               </button>
 
               <button
                 onClick={() => setAmbientSound(ambientSound === 'whitenoise' ? 'off' : 'whitenoise')}
                 className={`p-3 rounded-2xl border flex items-center gap-2 transition-all ${
                   ambientSound === 'whitenoise'
-                    ? 'border-[#DEC5A6] bg-[#DEC5A6]/25 text-[#92400E] dark:text-[#FDE68A] font-semibold shadow-2xs'
-                    : 'border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-white/[0.03] hover:bg-white/80 dark:hover:bg-white/[0.06] text-foreground'
+                    ? 'border-primary bg-primary/15 text-foreground font-semibold'
+                    : 'border-border bg-card/50 hover:bg-card text-foreground'
                 }`}
               >
-                <Radio className="w-4 h-4 text-[#DEC5A6]" />
+                <Radio className="w-4 h-4 text-success" />
                 White Noise
               </button>
 
@@ -372,18 +370,17 @@ export const FocusModeView: React.FC = () => {
                 onClick={() => setAmbientSound('off')}
                 className={`p-3 rounded-2xl border flex items-center gap-2 transition-all ${
                   ambientSound === 'off'
-                    ? 'border-transparent bg-black/[0.05] dark:bg-white/[0.06] text-muted-foreground'
-                    : 'border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-white/[0.03] hover:bg-white/80 text-foreground'
+                    ? 'border-border bg-muted text-muted-foreground'
+                    : 'border-border bg-card/50 hover:bg-card text-foreground'
                 }`}
               >
                 <VolumeX className="w-4 h-4 text-muted-foreground" />
-                Mute Audio
+                Mute
               </button>
             </div>
 
-            {/* Volume Slider */}
             {ambientSound !== 'off' && (
-              <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.08] space-y-1.5">
+              <div className="pt-2 border-t border-border/70 space-y-1.5">
                 <div className="flex justify-between text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Volume2 className="w-3 h-3" /> Volume
@@ -397,42 +394,40 @@ export const FocusModeView: React.FC = () => {
                   step="0.05"
                   value={volume}
                   onChange={e => handleVolumeChange(Number(e.target.value))}
-                  className="w-full accent-[#0071E3]"
+                  className="w-full accent-primary cursor-pointer"
                 />
               </div>
             )}
           </div>
 
-          {/* Today's Focus Summary Card */}
-          <div className="apple-glass-card rounded-3xl p-6 shadow-apple-glass dark:shadow-apple-glass-dark space-y-3.5">
-            <h3 className="text-sm font-semibold text-foreground">Today's Focus Activity</h3>
+          <div className="apple-glass-card rounded-[20px] p-6 space-y-3.5">
+            <h3 className="font-heading text-sm font-semibold text-foreground">Session Progress</h3>
 
             <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="p-3.5 bg-white/50 dark:bg-white/[0.03] rounded-2xl border border-black/[0.05] dark:border-white/[0.06]">
-                <span className="text-2xl font-bold font-mono text-[#0071E3] dark:text-[#38BDF8]">{todayMinutes}m</span>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Total Focused</p>
+              <div className="p-3.5 bg-muted/50 rounded-2xl border border-border">
+                <span className="text-2xl font-bold font-mono text-foreground">{todayMinutes}m</span>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Focused Today</p>
               </div>
-              <div className="p-3.5 bg-white/50 dark:bg-white/[0.03] rounded-2xl border border-black/[0.05] dark:border-white/[0.06]">
-                <span className="text-2xl font-bold font-mono text-[#10B981]">{todaySessions.length}</span>
+              <div className="p-3.5 bg-muted/50 rounded-2xl border border-border">
+                <span className="text-2xl font-bold font-mono text-success">{todaySessions.length}</span>
                 <p className="text-[11px] text-muted-foreground mt-0.5">Sessions Done</p>
               </div>
             </div>
 
-            {/* Recent Logged Sessions */}
             <div className="space-y-2 pt-2 max-h-48 overflow-y-auto">
               {focusSessions.slice(0, 4).map(session => {
                 const sub = subjects.find(s => s.id === session.subjectId);
                 return (
                   <div
                     key={session.id}
-                    className="p-2.5 rounded-2xl bg-white/40 dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.06] text-xs flex items-center justify-between"
+                    className="p-2.5 rounded-xl bg-card/50 border border-border/70 text-xs flex items-center justify-between"
                   >
                     <div>
                       <span className="font-semibold text-foreground">
-                        {session.durationMinutes}m {session.type}
+                        {session.durationMinutes}m {session.type.replace('_', ' ')}
                       </span>
                       <p className="text-[10px] text-muted-foreground">
-                        {sub?.code || 'General'} • {session.notes || 'Focus work'}
+                        {sub?.code || 'General'}
                       </p>
                     </div>
                     <span className="text-[10px] font-mono text-muted-foreground">

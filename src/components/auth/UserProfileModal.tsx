@@ -29,7 +29,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateProfile(formData);
-    toast.success('Student profile updated successfully');
+    toast.success('Student profile updated');
     onClose();
   };
 
@@ -38,13 +38,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
       isOpen={isOpen}
       onClose={onClose}
       title="Student Profile & Academic Goals"
-      description="Personalize your identity, institution, and study performance targets"
+      description="Personalize your identity, institution, and daily focus targets"
       maxWidth="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        {/* Avatar Preview */}
-        <div className="flex items-center gap-4 p-3.5 bg-white/50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] rounded-2xl backdrop-blur-md">
-          <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#0071E3]/20 to-[#F472B6]/30 border border-white/80 dark:border-white/10 flex items-center justify-center text-[#0071E3] font-bold text-lg overflow-hidden shrink-0 shadow-2xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="flex items-center gap-4 p-3.5 bg-muted/40 border border-border rounded-2xl">
+          <div className="w-14 h-14 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center text-primary font-bold text-lg overflow-hidden shrink-0">
             {formData.avatar ? (
               <img src={formData.avatar} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
@@ -106,14 +105,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
           />
         </div>
 
-        <div className="p-3.5 bg-white/40 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] rounded-2xl space-y-1.5">
+        <div className="p-3.5 bg-muted/40 border border-border rounded-2xl space-y-2">
           <label className="block text-xs font-medium text-muted-foreground flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#0071E3]" />
+              <Clock className="w-3.5 h-3.5 text-primary" />
               Daily Focus Target
             </span>
             <span className="font-mono font-bold text-foreground">
-              {formData.studyGoalMinutesPerDay} mins ({Math.round(formData.studyGoalMinutesPerDay / 60 * 10) / 10}h)
+              {formData.studyGoalMinutesPerDay} mins ({Math.round((formData.studyGoalMinutesPerDay / 60) * 10) / 10}h)
             </span>
           </label>
           <input
@@ -123,15 +122,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
             step="15"
             value={formData.studyGoalMinutesPerDay}
             onChange={e => setFormData({ ...formData, studyGoalMinutesPerDay: Number(e.target.value) })}
-            className="w-full accent-[#0071E3] cursor-pointer"
+            className="w-full accent-primary cursor-pointer"
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+        <div className="flex justify-end gap-2 pt-3 border-t border-border/70">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" className="bg-[#0071E3] hover:bg-[#005BB6] text-white">
+          <Button type="submit">
             Save Profile
           </Button>
         </div>

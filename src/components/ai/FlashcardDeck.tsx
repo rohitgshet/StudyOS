@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Flashcard } from '../../types';
 import { Button } from '../common/Button';
 import { useStudyData } from '../../context/StudyDataContext';
 import { useToast } from '../common/Toast';
-import { RotateCw, CheckCircle2, AlertTriangle, ArrowRight, ArrowLeft } from 'lucide-react';
+import { RotateCw, ArrowRight, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface FlashcardDeckProps {
@@ -18,8 +19,8 @@ export const FlashcardDeck: React.FC<FlashcardDeckProps> = ({ cards }) => {
 
   if (cards.length === 0) {
     return (
-      <div className="p-8 text-center text-xs text-muted-foreground border border-dashed border-black/[0.08] dark:border-white/[0.1] rounded-3xl">
-        No flashcards generated yet. Use the AI Assistant to generate a flashcard deck from your subjects or notes!
+      <div className="p-8 text-center text-xs text-muted-foreground border border-dashed border-border rounded-[20px]">
+        No flashcards generated yet. Use the AI Assistant to generate a flashcard deck from your subjects or notes.
       </div>
     );
   }
@@ -49,67 +50,88 @@ export const FlashcardDeck: React.FC<FlashcardDeckProps> = ({ cards }) => {
 
   return (
     <div className="max-w-xl mx-auto space-y-4">
-      {/* Deck Progress Bar */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>Card {currentIndex + 1} of {cards.length}</span>
         <span className="font-mono">Reviews: {currentCard.reviewCount}</span>
       </div>
-      <div className="w-full bg-black/[0.05] dark:bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
+      <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
         <div
-          className="bg-gradient-to-r from-[#0071E3] to-[#F472B6] h-full rounded-full transition-all"
+          className="bg-gradient-to-r from-primary to-accent h-full rounded-full transition-all duration-150"
           style={{ width: `${((currentIndex + 1) / cards.length) * 100}%` }}
         />
       </div>
 
-      {/* Apple 3D Flip Card Container */}
+      {/* True 3D Flip Card with Spring Physics */}
       <div
         onClick={() => setIsFlipped(!isFlipped)}
-        className="min-h-[280px] apple-glass rounded-3xl p-8 flex flex-col justify-between shadow-apple-glass dark:shadow-apple-glass-dark hover:border-[#0071E3]/40 cursor-pointer transition-all duration-300 relative select-none"
+        className="perspective-1000 cursor-pointer select-none"
       >
-        <div className="flex justify-between items-center text-[10px] text-muted-foreground uppercase font-mono tracking-wider">
-          <span className="px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08]">
-            {isFlipped ? 'ANSWER / BACK' : 'QUESTION / FRONT'}
-          </span>
-          <span className="flex items-center gap-1 text-[#0071E3] dark:text-[#38BDF8] font-medium">
-            <RotateCw className="w-3 h-3" /> Flip Card
-          </span>
-        </div>
+        <motion.div
+          animate={{ rotateY: isFlipped ? 180 : 0 }}
+          transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+          className="relative min-h-[280px] w-full preserve-3d"
+        >
+          {/* Front Face */}
+          <div className="absolute inset-0 backface-hidden apple-glass-card rounded-[24px] p-8 flex flex-col justify-between hover:border-primary/40">
+            <div className="flex justify-between items-center text-[10px] text-muted-foreground uppercase font-mono tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-muted">QUESTION / FRONT</span>
+              <span className="flex items-center gap-1 text-foreground font-medium">
+                <RotateCw className="w-3 h-3" /> Flip Card
+              </span>
+            </div>
+            <div className="my-auto py-6 text-center">
+              <p className="font-heading text-base sm:text-xl font-medium text-foreground leading-relaxed">
+                {currentCard.front}
+              </p>
+            </div>
+            <div className="text-center text-[11px] text-muted-foreground/70 font-mono">
+              Click to reveal answer
+            </div>
+          </div>
 
-        <div className="my-auto py-6 text-center">
-          <p className="text-base sm:text-xl font-medium text-foreground leading-relaxed">
-            {isFlipped ? currentCard.back : currentCard.front}
-          </p>
-        </div>
-
-        <div className="text-center text-[11px] text-muted-foreground/60 font-mono">
-          StudyOS Spaced Repetition Engine
-        </div>
+          {/* Back Face */}
+          <div className="absolute inset-0 backface-hidden rotate-y-180 apple-glass-card rounded-[24px] p-8 flex flex-col justify-between border-primary/40">
+            <div className="flex justify-between items-center text-[10px] text-muted-foreground uppercase font-mono tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-primary/15 text-foreground">ANSWER / BACK</span>
+              <span className="flex items-center gap-1 text-foreground font-medium">
+                <RotateCw className="w-3 h-3" /> Flip Back
+              </span>
+            </div>
+            <div className="my-auto py-6 text-center">
+              <p className="font-heading text-base sm:text-xl font-medium text-foreground leading-relaxed">
+                {currentCard.back}
+              </p>
+            </div>
+            <div className="text-center text-[11px] text-muted-foreground/70 font-mono">
+              Rate your recall below
+            </div>
+          </div>
+        </motion.div>
       </div>
 
-      {/* Spaced Repetition Rating Buttons */}
       {isFlipped ? (
-        <div className="grid grid-cols-4 gap-2 pt-2 animate-fade-in">
+        <div className="grid grid-cols-4 gap-2 pt-2 animate-pop-in">
           <button
             onClick={() => handleRate('again')}
-            className="p-3 rounded-2xl border border-[#FB7185]/30 bg-[#FFF5F7] dark:bg-[#FB7185]/15 text-[#E11D48] dark:text-[#FDA4AF] text-xs font-semibold hover:bg-[#FCE7F0] transition-colors shadow-2xs"
+            className="p-3 rounded-2xl border border-danger/30 bg-danger/10 text-danger text-xs font-semibold hover:bg-danger/20 transition-colors"
           >
             Again
           </button>
           <button
             onClick={() => handleRate('hard')}
-            className="p-3 rounded-2xl border border-[#DEC5A6]/40 bg-[#F4ECE0]/60 dark:bg-white/[0.08] text-[#92400E] dark:text-[#FDE68A] text-xs font-semibold hover:bg-[#EBDDC9] transition-colors shadow-2xs"
+            className="p-3 rounded-2xl border border-accent/35 bg-accent/15 text-[#7A4F2B] dark:text-[#EBC8A6] text-xs font-semibold hover:bg-accent/25 transition-colors"
           >
             Hard
           </button>
           <button
             onClick={() => handleRate('good')}
-            className="p-3 rounded-2xl border border-[#38BDF8]/30 bg-[#F0F9FF] dark:bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#7DD3FC] text-xs font-semibold hover:bg-[#E0F2FE] transition-colors shadow-2xs"
+            className="p-3 rounded-2xl border border-primary/35 bg-primary/15 text-foreground text-xs font-semibold hover:bg-primary/25 transition-colors"
           >
             Good
           </button>
           <button
             onClick={() => handleRate('easy')}
-            className="p-3 rounded-2xl border border-[#10B981]/30 bg-[#ECFDF5] dark:bg-[#10B981]/15 text-[#059669] dark:text-[#6EE7B7] text-xs font-semibold hover:bg-[#D1FAE5] transition-colors shadow-2xs"
+            className="p-3 rounded-2xl border border-success/35 bg-success/15 text-[#45664B] dark:text-[#9BC4A2] text-xs font-semibold hover:bg-success/25 transition-colors"
           >
             Easy
           </button>

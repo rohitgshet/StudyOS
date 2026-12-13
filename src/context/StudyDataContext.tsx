@@ -1,6 +1,19 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Subject, Note, TimetableClass, Task, Exam, FocusSession, Flashcard, TaskStatus } from '../types';
+import {
+  Subject,
+  Note,
+  TimetableClass,
+  Task,
+  Exam,
+  FocusSession,
+  Flashcard,
+  TaskStatus,
+  StudyDocument,
+  QuizAttempt,
+  StudyPlanItem,
+} from '../types';
 import { StorageService, StudyOSData } from '../lib/storage';
+import { generateAdaptiveStudyPlan, rescheduleMissedPlanItem } from '../lib/learningEngine';
 import { generateId } from '../lib/utils';
 import confetti from 'canvas-confetti';
 
@@ -13,6 +26,10 @@ interface StudyDataContextType {
   exams: Exam[];
   focusSessions: FocusSession[];
   flashcards: Flashcard[];
+  documents: StudyDocument[];
+  quizAttempts: QuizAttempt[];
+  studyPlan: StudyPlanItem[];
+  weakTopicThreshold: number;
   
   // Subjects
   addSubject: (subject: Omit<Subject, 'id' | 'createdAt'>) => Subject;
@@ -51,6 +68,14 @@ interface StudyDataContextType {
   addFlashcard: (fc: Omit<Flashcard, 'id' | 'reviewCount'>) => Flashcard;
   updateFlashcardMastery: (id: string, mastery: Flashcard['mastery']) => void;
   deleteFlashcard: (id: string) => void;
+
+  // Synopsis Learning Engine: Documents (PDF/Text), Quiz History & Adaptive Study Plan
+  addDocument: (doc: Omit<StudyDocument, 'id' | 'uploadedAt'>) => StudyDocument;
+  deleteDocument: (id: string) => void;
+  recordQuizAttempt: (attempt: Omit<QuizAttempt, 'id' | 'attemptedAt' | 'percentage'>) => QuizAttempt;
+  setWeakTopicThreshold: (threshold: number) => void;
+  regenerateStudyPlan: (dailyMinutes?: number) => StudyPlanItem[];
+  updateStudyPlanStatus: (id: string, status: StudyPlanItem['status']) => void;
 
   // System
   resetAllData: () => void;
@@ -353,6 +378,87 @@ export const StudyDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return StorageService.exportToJson();
   };
 
+  // Documents (PDF / Study Materials)
+  const addDocument = (doc: Omit<StudyDocument, 'id' | 'uploadedAt'>): StudyDocument => {
+    const item: StudyDocument = {
+      ...doc,
+      id: 'doc_' + generateId(),
+      uploadedAt: new Date().toISOString(),
+    };
+    setData(prev => ({ ...prev, documents: [item, ...(prev.documents || [])] }));
+    return item;
+  };
+
+  const deleteDocument = (id: string) => {
+    setData(prev => ({
+      ...prev,
+      documents: (prev.documents || []).filter(d => d.id !== id),
+    }));
+  };
+
+  // Deterministic Quiz Attempt Recording & Adaptive Plan Refresh
+  const recordQuizAttempt = (
+    attempt: Omit<QuizAttempt, 'id' | 'attemptedAt' | 'percentage'>
+  ): QuizAttempt => {
+    const percentage =
+      attempt.totalQuestions > 0
+        ? Math.round((attempt.score / attempt.totalQuestions) * 100)
+        : 0;
+    const item: QuizAttempt = {
+      ...attempt,
+      id: 'qa_' + generateId(),
+      percentage,
+      attemptedAt: new Date().toISOString(),
+    };
+    setData(prev => {
+      const nextAttempts = [item, ...(prev.quizAttempts || [])];
+      const nextPlan = generateAdaptiveStudyPlan(
+        prev.subjects,
+        prev.exams,
+        nextAttempts,
+        prev.profile?.studyGoalMinutesPerDay || 180,
+        prev.weakTopicThreshold ?? 60
+      );
+      return {
+        ...prev,
+        quizAttempts: nextAttempts,
+        studyPlan: nextPlan,
+      };
+    });
+    return item;
+  };
+
+  const setWeakTopicThreshold = (threshold: number) => {
+    const clamped = Math.max(30, Math.min(95, threshold));
+    setData(prev => ({ ...prev, weakTopicThreshold: clamped }));
+  };
+
+  const regenerateStudyPlan = (dailyMinutes?: number): StudyPlanItem[] => {
+    let generated: StudyPlanItem[] = [];
+    setData(prev => {
+      generated = generateAdaptiveStudyPlan(
+        prev.subjects,
+        prev.exams,
+        prev.quizAttempts || [],
+        dailyMinutes || prev.profile?.studyGoalMinutesPerDay || 180,
+        prev.weakTopicThreshold ?? 60
+      );
+      return { ...prev, studyPlan: generated };
+    });
+    return generated;
+  };
+
+  const updateStudyPlanStatus = (id: string, status: StudyPlanItem['status']) => {
+    setData(prev => {
+      const current = prev.studyPlan || [];
+      const updated =
+        status === 'missed'
+          ? rescheduleMissedPlanItem(current, id)
+          : current.map(p => (p.id === id ? { ...p, status } : p));
+      return { ...prev, studyPlan: updated };
+    });
+  };
+
   return (
     <StudyDataContext.Provider
       value={{
@@ -364,6 +470,10 @@ export const StudyDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         exams: data.exams,
         focusSessions: data.focusSessions,
         flashcards: data.flashcards,
+        documents: data.documents || [],
+        quizAttempts: data.quizAttempts || [],
+        studyPlan: data.studyPlan || [],
+        weakTopicThreshold: data.weakTopicThreshold ?? 60,
 
         addSubject,
         updateSubject,
@@ -395,6 +505,13 @@ export const StudyDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         addFlashcard,
         updateFlashcardMastery,
         deleteFlashcard,
+
+        addDocument,
+        deleteDocument,
+        recordQuizAttempt,
+        setWeakTopicThreshold,
+        regenerateStudyPlan,
+        updateStudyPlanStatus,
 
         resetAllData,
         importData,

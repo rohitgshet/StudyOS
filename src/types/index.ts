@@ -125,6 +125,47 @@ export interface AIConversationMessage {
   }[];
 }
 
+export interface DocumentChunk {
+  id: string;
+  documentId: string;
+  documentTitle: string;
+  chunkIndex: number;
+  content: string;
+}
+
+export interface StudyDocument {
+  id: string;
+  title: string;
+  fileName: string;
+  subjectId?: string;
+  fileSizeBytes: number;
+  extractedLength: number;
+  chunks: DocumentChunk[];
+  uploadedAt: string;
+}
+
+export interface QuizAttempt {
+  id: string;
+  topic: string;
+  subjectId?: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  attemptedAt: string;
+}
+
+export interface StudyPlanItem {
+  id: string;
+  subjectId?: string;
+  subjectCode: string;
+  topicTitle: string;
+  scheduledDate: string; // YYYY-MM-DD
+  durationMinutes: number;
+  priority: 'critical' | 'high' | 'normal';
+  reason: string;
+  status: 'pending' | 'completed' | 'missed';
+}
+
 export type ViewType = 
   | 'dashboard'
   | 'subjects'

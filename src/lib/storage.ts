@@ -1,4 +1,16 @@
-import { Subject, Note, TimetableClass, Task, Exam, FocusSession, Flashcard, UserProfile } from '../types';
+import {
+  Subject,
+  Note,
+  TimetableClass,
+  Task,
+  Exam,
+  FocusSession,
+  Flashcard,
+  UserProfile,
+  StudyDocument,
+  QuizAttempt,
+  StudyPlanItem,
+} from '../types';
 
 export interface StudyOSData {
   profile: UserProfile;
@@ -9,6 +21,10 @@ export interface StudyOSData {
   exams: Exam[];
   focusSessions: FocusSession[];
   flashcards: Flashcard[];
+  documents: StudyDocument[];
+  quizAttempts: QuizAttempt[];
+  studyPlan: StudyPlanItem[];
+  weakTopicThreshold: number;
   apiKey?: string;
   theme: 'dark' | 'light';
 }
@@ -496,6 +512,10 @@ Where:
       lastReviewed: new Date().toISOString(),
     },
   ],
+  documents: [],
+  quizAttempts: [],
+  studyPlan: [],
+  weakTopicThreshold: 60,
   theme: 'dark',
 };
 
@@ -520,6 +540,10 @@ export class StorageService {
         exams: parsed.exams || INITIAL_DATA.exams,
         focusSessions: parsed.focusSessions || INITIAL_DATA.focusSessions,
         flashcards: parsed.flashcards || INITIAL_DATA.flashcards,
+        documents: parsed.documents || INITIAL_DATA.documents,
+        quizAttempts: parsed.quizAttempts || INITIAL_DATA.quizAttempts,
+        studyPlan: parsed.studyPlan || INITIAL_DATA.studyPlan,
+        weakTopicThreshold: parsed.weakTopicThreshold ?? INITIAL_DATA.weakTopicThreshold,
       };
     } catch (e) {
       console.error('Failed to load StudyOS data from storage, resetting to default', e);

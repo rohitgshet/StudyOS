@@ -3,35 +3,37 @@
 @tailwind utilities;
 
 :root {
-  /* Apple Light: Warm Creme, Silk White Glass, Light Pink, and Apple Blue */
-  --background: 40 25% 97%;          /* #FAF7F2 Warm Creme Canvas */
-  --foreground: 240 4% 12%;           /* #1D1D1F Apple Deep Graphite */
-  --card: 0 0% 100%;                  /* Translucent Frosted Glass Base */
-  --card-foreground: 240 4% 12%;
-  --border: 36 20% 90%;               /* #EAE4D9 Translucent Creme Border */
-  --primary: 211 100% 45%;            /* #0071E3 Apple Signature Blue */
+  /* Stark-Lab White — Clean Frosted Light HUD */
+  --background: 214 38% 97%;         /* #F4F7FB */
+  --foreground: 222 47% 11%;         /* #0F172A */
+  --card: 0 0% 100%;                 /* #FFFFFF */
+  --card-foreground: 222 47% 11%;
+  --border: 214 32% 88%;             /* #D8E2F0 */
+  --primary: 199 89% 48%;            /* #0EA5E9 electric cyan-blue */
   --primary-foreground: 0 0% 100%;
-  --primary-hover: 211 100% 38%;
-  --muted: 36 25% 93%;                /* #F4ECE0 Creme Sand Muted */
-  --muted-foreground: 240 3% 46%;      /* #6E6E73 Apple Secondary Label */
-  --accent: 336 90% 95%;              /* #FDF2F5 Soft Blush Light Pink */
-  --accent-foreground: 336 80% 50%;   /* #E11D48 / #F43F5E */
+  --muted: 214 32% 93%;              /* #E8EFF7 */
+  --muted-foreground: 215 16% 45%;   /* #64748B */
+  --accent: 38 92% 50%;              /* #F59E0B arc-reactor gold */
+  --accent-foreground: 222 47% 11%;
+  --success: 158 64% 40%;            /* #10B981 */
+  --danger: 352 75% 56%;             /* #E23B4E crimson alert */
 }
 
 .dark {
-  /* Apple Dark: Deep Obsidian/Espresso, Frosted Dark Glass, Blush & Blue Glows */
-  --background: 28 14% 6%;           /* #0F0E0D Apple Warm Obsidian */
-  --foreground: 0 0% 96%;             /* #F5F5F7 Apple Primary Light */
-  --card: 28 12% 10%;                 /* #1C1917 Dark Frosted Glass */
-  --card-foreground: 0 0% 96%;
-  --border: 28 10% 18%;               /* Translucent Dark Rim */
-  --primary: 211 100% 55%;            /* #38A7FF Apple Ice Blue */
-  --primary-foreground: 0 0% 100%;
-  --primary-hover: 211 100% 65%;
-  --muted: 28 10% 14%;                /* #262320 Warm Muted */
-  --muted-foreground: 240 3% 65%;      /* #86868B Apple Secondary Label Dark */
-  --accent: 336 75% 18%;              /* Deep Petal Pink Glow */
-  --accent-foreground: 336 95% 80%;   /* Light Blush Pink */
+  /* Holographic Command Center — Deep Space-Black & Cyan / Arc Gold */
+  --background: 228 33% 3%;          /* #05060A deep space-black */
+  --foreground: 210 40% 96%;         /* #F1F5F9 */
+  --card: 223 39% 7%;                /* #0B0F19 translucent dark slate */
+  --card-foreground: 210 40% 96%;
+  --border: 215 28% 17%;             /* #1E293B */
+  --primary: 199 93% 60%;            /* #38BDF8 glowing cyan */
+  --primary-foreground: 228 33% 3%;  /* #05060A */
+  --muted: 222 33% 10%;              /* #111622 */
+  --muted-foreground: 215 20% 65%;   /* #94A3B8 */
+  --accent: 39 90% 61%;              /* #F5B942 arc-reactor gold */
+  --accent-foreground: 228 33% 3%;
+  --success: 158 64% 52%;            /* #34D399 */
+  --danger: 352 75% 56%;             /* #E23B4E crimson */
 }
 
 * {
@@ -39,7 +41,7 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   overflow-x: hidden;
@@ -47,44 +49,87 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Apple Ambient Lighting in Background */
-body::before {
-  content: '';
-  position: fixed;
-  top: -15%;
-  right: -10%;
-  width: 55vw;
-  height: 55vw;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(244, 114, 182, 0.12) 0%, rgba(244, 114, 182, 0.03) 50%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(80px);
+.font-heading {
+  font-family: 'Space Grotesk', 'Manrope', 'Inter', sans-serif;
+  letter-spacing: -0.02em;
 }
 
-body::after {
-  content: '';
-  position: fixed;
-  bottom: -20%;
-  left: -10%;
-  width: 60vw;
-  height: 60vw;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(0, 113, 227, 0.10) 0%, rgba(56, 189, 248, 0.03) 50%, transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(90px);
+/* ---- Animated Hero Gradient Text ---- */
+.text-hud-gradient {
+  background: linear-gradient(95deg, #38BDF8 0%, #818CF8 38%, #F5B942 72%, #38BDF8 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: borderBeam 6s linear infinite;
 }
 
-.dark body::before {
-  background: radial-gradient(circle, rgba(244, 114, 182, 0.08) 0%, rgba(244, 114, 182, 0.01) 50%, transparent 70%);
+.light .text-hud-gradient {
+  background: linear-gradient(95deg, #0284C7 0%, #4F46E5 45%, #D97706 80%, #0284C7 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.dark body::after {
-  background: radial-gradient(circle, rgba(0, 113, 227, 0.08) 0%, rgba(56, 189, 248, 0.01) 50%, transparent 70%);
+/* ---- Glassmorphism 2.0 Panels ---- */
+.apple-glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(14, 165, 233, 0.16);
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-/* Custom Apple Glass Scrollbar */
+.dark .apple-glass {
+  background: linear-gradient(145deg, rgba(13, 18, 30, 0.78), rgba(7, 10, 18, 0.86));
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14);
+}
+
+.apple-glass-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(14, 165, 233, 0.14);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dark .apple-glass-card {
+  position: relative;
+  background: linear-gradient(160deg, rgba(15, 22, 36, 0.72), rgba(8, 11, 20, 0.82));
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  box-shadow: 0 6px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(56, 189, 248, 0.10);
+  transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.apple-glass-card:hover {
+  border-color: rgba(56, 189, 248, 0.38);
+  box-shadow: 0 12px 32px -6px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .apple-glass-card:hover {
+  border-color: rgba(56, 189, 248, 0.38);
+  box-shadow: 0 12px 36px -6px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(56, 189, 248, 0.20);
+}
+
+/* ---- Subtle HUD Scanline Overlay ---- */
+.hud-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(56, 189, 248, 0.025) 4px
+  );
+}
+
+/* ---- Custom Scrollbar ---- */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -95,62 +140,106 @@ body::after {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(140, 130, 120, 0.25);
+  background: rgba(56, 189, 248, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(140, 130, 120, 0.45);
+  background: rgba(56, 189, 248, 0.55);
 }
 
-/* Apple Frosted Glass Utilities */
-.apple-glass {
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.04), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+::selection {
+  background-color: rgba(56, 189, 248, 0.28);
+  color: hsl(var(--foreground));
 }
 
-.dark .apple-glass {
-  background: rgba(26, 23, 21, 0.65);
-  backdrop-filter: blur(32px) saturate(190%);
-  -webkit-backdrop-filter: blur(32px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+*:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
-.apple-glass-card {
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(235, 227, 215, 0.65);
-  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.03), inset 0 1px 0 0 rgba(255, 255, 255, 0.8);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+/* ---- Keyframe Animations ---- */
+@keyframes fadeIn {
+  0% { opacity: 0; transform: scale(0.99); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
-.dark .apple-glass-card {
-  background: rgba(28, 25, 23, 0.6);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes slideUp {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
-.apple-glass-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 113, 227, 0.35);
-  box-shadow: 0 8px 24px -4px rgba(0, 113, 227, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.96) translateY(4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-.dark .apple-glass-card:hover {
-  border-color: rgba(56, 167, 255, 0.3);
-  box-shadow: 0 8px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+@keyframes borderBeam {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
 
-/* Translucent Pill / Chip */
-.apple-pill {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+.animate-fade-in {
+  animation: fadeIn 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.animate-pop-in {
+  animation: popIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.animate-stagger-1 { animation-delay: 0.02s; }
+.animate-stagger-2 { animation-delay: 0.05s; }
+.animate-stagger-3 { animation-delay: 0.08s; }
+.animate-stagger-4 { animation-delay: 0.11s; }
+.animate-stagger-5 { animation-delay: 0.14s; }
+
+/* ---- 3D Perspective Utilities ---- */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* ---- Circular Reveal for Theme Toggle (View Transitions API) ---- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ---- Reduced Motion & User "Reduce Effects" Toggle ---- */
+.reduce-effects *,
+.reduce-effects *::before,
+.reduce-effects *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -26,11 +26,16 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const variants = {
-    primary: 'bg-[#0071E3] hover:bg-[#005BB6] text-white shadow-sm border border-[#0071E3]/20',
-    secondary: 'bg-[#F4ECE0]/80 dark:bg-white/[0.08] text-foreground hover:bg-[#EBDDC9] dark:hover:bg-white/[0.12] border border-black/[0.05] dark:border-white/[0.08] backdrop-blur-md',
-    outline: 'border border-black/[0.08] dark:border-white/[0.12] bg-white/60 dark:bg-white/[0.05] hover:bg-white/90 dark:hover:bg-white/[0.1] text-foreground backdrop-blur-md shadow-2xs',
-    ghost: 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-foreground',
-    danger: 'bg-[#FFF5F7] dark:bg-[#FB7185]/15 text-[#E11D48] dark:text-[#FDA4AF] hover:bg-[#FCE7F0] dark:hover:bg-[#FB7185]/25 border border-[#FB7185]/30 backdrop-blur-md',
+    primary:
+      'bg-[#252522] hover:bg-[#3A3A35] text-[#F7F5F0] dark:bg-[#B3B69A] dark:hover:bg-[#C3C6AB] dark:text-[#111210] shadow-subtle border border-black/10 dark:border-white/10',
+    secondary:
+      'bg-[#F0EDE6]/90 dark:bg-white/[0.07] text-foreground hover:bg-[#EAE7DF] dark:hover:bg-white/[0.12] border border-border backdrop-blur-md',
+    outline:
+      'border border-border bg-card/70 dark:bg-white/[0.04] hover:bg-card dark:hover:bg-white/[0.08] text-foreground backdrop-blur-md shadow-subtle',
+    ghost:
+      'hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-muted-foreground hover:text-foreground',
+    danger:
+      'bg-[#C45C5C]/10 dark:bg-[#C45C5C]/15 text-[#A84444] dark:text-[#F29B9B] hover:bg-[#C45C5C]/20 border border-[#C45C5C]/25 backdrop-blur-md',
   };
 
   const sizes = {

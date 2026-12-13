@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   LayoutDashboard,
   BookOpen,
@@ -11,6 +12,7 @@ import {
   BarChart3,
   Settings,
   ChevronRight,
+  ChevronLeft,
   Flame,
   LogOut,
   User,
@@ -27,6 +29,8 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenProfile: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -35,6 +39,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   onClose,
   onOpenProfile,
+  isCollapsed = false,
+  onToggleCollapse,
 }) => {
   const { user, logout } = useAuth();
   const { tasks, exams, notes } = useStudyData();
@@ -42,17 +48,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const pendingTasksCount = tasks.filter(t => t.status !== 'completed').length;
   const upcomingExamsCount = exams.length;
 
-  const navItems: { id: ViewType; label: string; icon: React.ReactNode; badge?: number | string }[] = [
-    { id: 'dashboard', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'subjects', label: 'My Subjects', icon: <BookOpen className="w-4 h-4" /> },
-    { id: 'notes', label: 'Smart Notes', icon: <FileText className="w-4 h-4" />, badge: notes.length },
-    { id: 'timetable', label: 'Timetable', icon: <Calendar className="w-4 h-4" /> },
-    { id: 'tasks', label: 'Tasks', icon: <CheckSquare className="w-4 h-4" />, badge: pendingTasksCount || undefined },
-    { id: 'exams', label: 'Exam Planner', icon: <GraduationCap className="w-4 h-4" />, badge: upcomingExamsCount || undefined },
-    { id: 'focus', label: 'Focus Mode', icon: <Timer className="w-4 h-4" /> },
-    { id: 'ai', label: 'AI Assistant', icon: <Sparkles className="w-4 h-4 text-[#F472B6]" />, badge: 'AI' },
-    { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
+  const navGroups: {
+    group: string;
+    items: { id: ViewType; label: string; icon: React.ReactNode; badge?: number | string }[];
+  }[] = [
+    {
+      group: 'Learn',
+      items: [
+        { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { id: 'subjects', label: 'My Subjects', icon: <BookOpen className="w-4 h-4" /> },
+        { id: 'notes', label: 'Smart Notes', icon: <FileText className="w-4 h-4" />, badge: notes.length || undefined },
+        { id: 'ai', label: 'AI Assistant', icon: <Sparkles className="w-4 h-4" />, badge: 'AI' },
+      ],
+    },
+    {
+      group: 'Plan',
+      items: [
+        { id: 'timetable', label: 'Timetable', icon: <Calendar className="w-4 h-4" /> },
+        { id: 'tasks', label: 'Tasks', icon: <CheckSquare className="w-4 h-4" />, badge: pendingTasksCount || undefined },
+        { id: 'exams', label: 'Exam Planner', icon: <GraduationCap className="w-4 h-4" />, badge: upcomingExamsCount || undefined },
+      ],
+    },
+    {
+      group: 'Perform',
+      items: [
+        { id: 'focus', label: 'Focus Mode', icon: <Timer className="w-4 h-4" /> },
+        { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
+        { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> },
+      ],
+    },
   ];
 
   const handleSelect = (view: ViewType) => {
@@ -63,140 +87,208 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Mobile backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-30 lg:hidden backdrop-blur-md transition-opacity"
+          className="fixed inset-0 bg-[#05060A]/60 z-30 lg:hidden backdrop-blur-sm transition-opacity"
           onClick={onClose}
         />
       )}
 
-      <aside
+      <motion.aside
+        animate={{ width: isCollapsed ? 76 : 256 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 32 }}
         className={cn(
-          'fixed top-0 bottom-0 left-0 z-40 w-64 apple-glass border-r flex flex-col transition-transform duration-300 lg:translate-x-0',
+          'fixed top-0 bottom-0 left-0 z-40 apple-glass border-r border-border flex flex-col lg:translate-x-0 transition-transform duration-200',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        {/* Brand / Logo (Apple-style frosted pill) */}
-        <div className="h-16 px-5 flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.08]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#0071E3] via-[#38BDF8] to-[#F472B6] p-[1px] shadow-sm">
-              <div className="w-full h-full bg-white/90 dark:bg-[#1C1917]/90 rounded-[11px] flex items-center justify-center">
-                <span className="font-semibold text-xs tracking-tighter bg-gradient-to-r from-[#0071E3] to-[#F472B6] bg-clip-text text-transparent">
-                  S•OS
-                </span>
+        {/* Brand / Logo */}
+        <div
+          className={cn(
+            'h-16 flex items-center border-b border-border/70 shrink-0 transition-all',
+            isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
+          )}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/50 shadow-hud-cyan flex items-center justify-center shrink-0">
+              <span className="font-heading font-bold text-xs tracking-tight text-hud-gradient">
+                S•
+              </span>
+            </div>
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <h1 className="font-heading font-bold text-sm tracking-tight text-foreground truncate">
+                  AI StudyOS
+                </h1>
+                <p className="text-[10px] font-mono text-primary/80 tracking-wide">Command HUD</p>
               </div>
-            </div>
-            <div>
-              <h1 className="font-semibold text-sm tracking-tight text-foreground flex items-center gap-1.5">
-                StudyOS
-                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#F472B6]/15 text-[#DB2777] dark:text-[#FDA4AF] font-medium border border-[#F472B6]/25">
-                  Apple Air
-                </span>
-              </h1>
-              <p className="text-[10px] text-muted-foreground">Academic OS</p>
-            </div>
+            )}
           </div>
+
+          {onToggleCollapse && !isCollapsed && (
+            <button
+              onClick={onToggleCollapse}
+              className="hidden lg:flex p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {/* Navigation list */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-          <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
-            Workspace
+        {onToggleCollapse && isCollapsed && (
+          <div className="hidden lg:flex justify-center pt-2.5 pb-1">
+            <button
+              onClick={onToggleCollapse}
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors"
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
+        )}
 
-          {navItems.map(item => {
-            const isActive = currentView === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleSelect(item.id)}
-                className={cn(
-                  'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150 group text-left',
-                  isActive
-                    ? 'bg-[#0071E3]/12 text-[#0071E3] dark:text-[#38BDF8] border border-[#0071E3]/25 shadow-sm font-semibold'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
-                )}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className={cn('transition-colors', isActive ? 'text-[#0071E3] dark:text-[#38BDF8]' : 'group-hover:text-foreground')}>
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
+        {/* Navigation list with shared layoutId active pill */}
+        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+          {navGroups.map(section => (
+            <div key={section.group} className="space-y-1">
+              {!isCollapsed && (
+                <div className="px-3 pb-1 text-[10px] font-mono font-semibold uppercase tracking-widest text-muted-foreground/70">
+                  {section.group}
                 </div>
-
-                {item.badge !== undefined && (
-                  <span
+              )}
+              {section.items.map(item => {
+                const isActive = currentView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleSelect(item.id)}
+                    title={isCollapsed ? item.label : undefined}
                     className={cn(
-                      'text-[10px] px-2 py-0.5 rounded-full font-mono transition-colors',
-                      item.badge === 'AI'
-                        ? 'bg-gradient-to-r from-[#F472B6]/20 to-[#0071E3]/20 text-[#DB2777] dark:text-[#F9A8D4] border border-[#F472B6]/30 font-semibold'
-                        : isActive
-                        ? 'bg-[#0071E3]/20 text-[#0071E3] dark:text-[#38BDF8]'
-                        : 'bg-black/[0.05] dark:bg-white/[0.08] text-muted-foreground'
+                      'relative w-full flex items-center rounded-xl text-xs font-medium transition-colors duration-150 group',
+                      isCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2',
+                      isActive ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    {isActive && (
+                      <motion.div
+                        layoutId="sidebar-active-pill"
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-primary/15 border border-primary/35 shadow-hud-cyan/40"
+                      />
+                    )}
+                    {!isActive && (
+                      <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 bg-primary/5 border border-primary/15 transition-opacity duration-150" />
+                    )}
+
+                    <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                      <motion.span
+                        whileHover={{ scale: 1.12, rotate: 3 }}
+                        transition={{ duration: 0.14 }}
+                        className={cn(
+                          'shrink-0',
+                          isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'
+                        )}
+                      >
+                        {item.icon}
+                      </motion.span>
+                      {!isCollapsed && <span className="truncate">{item.label}</span>}
+                    </div>
+
+                    {!isCollapsed && item.badge !== undefined && (
+                      <span
+                        className={cn(
+                          'relative z-10 text-[10px] px-2 py-0.5 rounded-full font-mono transition-colors shrink-0',
+                          item.badge === 'AI'
+                            ? 'bg-accent/20 text-accent border border-accent/35 font-semibold'
+                            : isActive
+                            ? 'bg-primary/25 text-foreground'
+                            : 'bg-muted text-muted-foreground'
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
 
-        {/* Streak & Focus widget in Apple Creme & Light Pink Card */}
-        <div className="p-3 mx-3 mb-3 bg-gradient-to-br from-[#FFF5F7]/80 via-white/60 to-[#F0F7FF]/80 dark:from-[#261E22]/60 dark:via-[#1C1A17]/60 dark:to-[#16202A]/60 border border-black/[0.06] dark:border-white/[0.08] rounded-2xl space-y-2 shadow-xs backdrop-blur-md">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-foreground/80 flex items-center gap-1.5 font-medium">
-              <Flame className="w-3.5 h-3.5 text-[#FB7185] fill-[#FB7185]" />
-              Study Streak
-            </span>
-            <span className="text-xs font-bold text-[#E11D48] dark:text-[#FDA4AF] font-mono">
-              {user?.streak || 1} Days
-            </span>
+        {/* Streak widget */}
+        {!isCollapsed && (
+          <div className="p-3 mx-3 mb-3 bg-card/70 border border-border rounded-2xl space-y-2 shadow-subtle">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-foreground/90 flex items-center gap-1.5 font-medium">
+                <motion.span
+                  animate={{ scale: [1, 1.15, 1] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="inline-flex"
+                >
+                  <Flame className="w-3.5 h-3.5 text-accent fill-accent/40" />
+                </motion.span>
+                Study Streak
+              </span>
+              <span className="text-xs font-bold text-foreground font-mono">
+                {user?.streak || 1} Days
+              </span>
+            </div>
+            <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+              <div
+                className="bg-gradient-to-r from-primary to-accent h-full rounded-full transition-all duration-300"
+                style={{ width: `${Math.min(100, ((user?.streak || 1) / 30) * 100)}%` }}
+              />
+            </div>
           </div>
-          <div className="w-full bg-black/[0.06] dark:bg-white/[0.1] rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-gradient-to-r from-[#FB7185] to-[#0071E3] h-full rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(100, ((user?.streak || 1) / 30) * 100)}%` }}
-            />
-          </div>
-        </div>
+        )}
 
         {/* User profile footer */}
-        <div className="p-3 border-t border-black/[0.05] dark:border-white/[0.08]">
+        <div className="p-3 border-t border-border/70">
           <div
             onClick={onOpenProfile}
-            className="flex items-center justify-between p-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.05] cursor-pointer transition-colors group"
+            title={isCollapsed ? user?.name || 'Profile' : undefined}
+            className={cn(
+              'flex items-center p-2 rounded-xl hover:bg-muted/70 cursor-pointer transition-colors group',
+              isCollapsed ? 'justify-center' : 'justify-between'
+            )}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0071E3]/20 to-[#F472B6]/30 border border-white/60 dark:border-white/10 flex items-center justify-center text-[#0071E3] dark:text-[#38BDF8] font-semibold text-xs overflow-hidden shrink-0 shadow-xs">
+              <div className="w-8 h-8 rounded-full bg-primary/15 border border-primary/35 flex items-center justify-center text-foreground font-semibold text-xs overflow-hidden shrink-0">
                 {user?.avatar ? (
                   <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
-                  <User className="w-4 h-4" />
+                  <User className="w-4 h-4 text-primary" />
                 )}
               </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground truncate">{user?.name || 'Student'}</p>
-                <p className="text-[10px] text-muted-foreground truncate">{user?.major || 'Undergraduate'}</p>
-              </div>
+              {!isCollapsed && (
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground truncate">{user?.name || 'Student'}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{user?.major || 'Undergraduate'}</p>
+                </div>
+              )}
             </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-foreground transition-colors shrink-0" />
+            {!isCollapsed && (
+              <ChevronRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-foreground transition-colors shrink-0" />
+            )}
           </div>
 
-          <div className="mt-1 flex items-center justify-between px-2 pt-1">
-            <button
-              onClick={logout}
-              className="text-[11px] text-muted-foreground hover:text-[#FB7185] flex items-center gap-1 transition-colors"
-            >
-              <LogOut className="w-3 h-3" />
-              Sign Out
-            </button>
-            <span className="text-[10px] font-mono text-muted-foreground/60">macOS Design</span>
-          </div>
+          {!isCollapsed && (
+            <div className="mt-1 flex items-center justify-between px-2 pt-1">
+              <button
+                onClick={logout}
+                className="text-[11px] text-muted-foreground hover:text-danger flex items-center gap-1 transition-colors"
+              >
+                <LogOut className="w-3 h-3" />
+                Sign Out
+              </button>
+              <span className="text-[10px] font-mono text-primary/70">HUD v3.0</span>
+            </div>
+          )}
         </div>
-      </aside>
+      </motion.aside>
     </>
   );
 };

@@ -14,4 +14,18 @@ export default defineConfig({
     open: false,
     host: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          motion: ['motion'],
+          gsap: ['gsap'],
+          three: ['three', '@react-three/fiber', '@react-three/drei', '@react-three/postprocessing'],
+          icons: ['lucide-react'],
+          confetti: ['canvas-confetti'],
+        },
+      },
+    },
+  },
 });

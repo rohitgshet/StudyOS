@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Subject, SyllabusTopic } from '../../types';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -6,13 +7,11 @@ import { Input } from '../common/Input';
 import { useStudyData } from '../../context/StudyDataContext';
 import { useToast } from '../common/Toast';
 import {
-  BookOpen,
   CheckCircle2,
   Circle,
   Plus,
   Trash2,
   FileText,
-  Calendar,
   CheckSquare,
   GraduationCap,
 } from 'lucide-react';
@@ -29,7 +28,7 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { toggleSyllabusTopic, updateSubject, deleteSubject, notes, tasks, exams, timetable } = useStudyData();
+  const { toggleSyllabusTopic, updateSubject, deleteSubject, notes, tasks, exams } = useStudyData();
   const toast = useToast();
   const [newTopicTitle, setNewTopicTitle] = useState('');
 
@@ -75,8 +74,7 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
       maxWidth="xl"
     >
       <div className="space-y-6">
-        {/* Top Summary Banner */}
-        <div className="p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white/50 dark:bg-white/[0.03] space-y-3 backdrop-blur-md">
+        <div className="p-5 rounded-2xl border border-border bg-muted/40 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs text-muted-foreground">Syllabus Completion</span>
@@ -87,14 +85,14 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
             {subject.targetGrade && (
               <div className="text-right">
                 <span className="text-xs text-muted-foreground">Target Grade</span>
-                <div className="text-xl font-extrabold font-mono text-[#0071E3] dark:text-[#38BDF8]">
+                <div className="text-xl font-bold font-mono text-foreground">
                   {subject.targetGrade}
                 </div>
               </div>
             )}
           </div>
 
-          <div className="w-full bg-black/[0.05] dark:bg-white/[0.08] rounded-full h-2 overflow-hidden">
+          <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{ width: `${progressPct}%`, backgroundColor: subject.color }}
@@ -102,62 +100,67 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
           </div>
 
           {subject.description && (
-            <p className="text-xs text-muted-foreground pt-1 border-t border-black/[0.04] dark:border-white/[0.06]">
+            <p className="text-xs text-muted-foreground pt-1 border-t border-border/70">
               {subject.description}
             </p>
           )}
         </div>
 
-        {/* Syllabus Checklist */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-              Syllabus & Curriculum Checklist
+            <h4 className="font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+              Syllabus Checklist
             </h4>
             <span className="text-[11px] font-mono text-muted-foreground">{completedTopics}/{totalTopics} Mastered</span>
           </div>
 
           <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
             {subject.syllabusTopics.map(topic => (
-              <div
+              <motion.div
                 key={topic.id}
+                whileTap={{ scale: 0.985 }}
                 onClick={() => toggleSyllabusTopic(subject.id, topic.id)}
-                className={`flex items-center gap-2.5 p-3 rounded-2xl border text-xs cursor-pointer transition-colors ${
+                className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
                   topic.completed
-                    ? 'border-[#10B981]/20 bg-[#10B981]/8 text-muted-foreground line-through'
-                    : 'border-black/[0.05] dark:border-white/[0.06] bg-white/50 dark:bg-white/[0.03] hover:bg-white/80 dark:hover:bg-white/[0.06] text-foreground'
+                    ? 'border-success/25 bg-success/10 text-muted-foreground line-through'
+                    : 'border-border bg-card/60 hover:bg-card hover:border-primary/40 text-foreground'
                 }`}
               >
-                {topic.completed ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
-                ) : (
-                  <Circle className="w-4 h-4 text-muted-foreground shrink-0" />
-                )}
+                <motion.span
+                  initial={false}
+                  animate={{ scale: topic.completed ? [1, 1.25, 1] : 1 }}
+                  transition={{ duration: 0.2 }}
+                  className="shrink-0 inline-flex"
+                >
+                  {topic.completed ? (
+                    <CheckCircle2 className="w-4 h-4 text-success" />
+                  ) : (
+                    <Circle className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </motion.span>
                 <span className="font-medium select-none">{topic.title}</span>
-              </div>
+              </motion.div>
             ))}
           </div>
 
-          {/* Add topic inline input */}
           <form onSubmit={handleAddTopic} className="flex gap-2 pt-1">
             <Input
               placeholder="Add new unit or syllabus topic..."
               value={newTopicTitle}
               onChange={e => setNewTopicTitle(e.target.value)}
-              className="text-xs py-1.5"
+              className="text-xs py-2"
             />
-            <Button type="submit" size="sm" icon={<Plus className="w-3.5 h-3.5" />} className="bg-[#0071E3] text-white">
+            <Button type="submit" size="sm" icon={<Plus className="w-3.5 h-3.5" />}>
               Add
             </Button>
           </form>
         </div>
 
-        {/* Linked Resources Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-          <div className="p-3.5 bg-white/40 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] rounded-2xl space-y-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border/70">
+          <div className="p-3.5 bg-muted/40 border border-border rounded-2xl space-y-1">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-              <FileText className="w-3.5 h-3.5 text-[#F472B6]" />
+              <FileText className="w-3.5 h-3.5 text-primary" />
               <span>Notes ({subjectNotes.length})</span>
             </div>
             <p className="text-[11px] text-muted-foreground truncate">
@@ -165,9 +168,9 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
             </p>
           </div>
 
-          <div className="p-3.5 bg-white/40 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] rounded-2xl space-y-1">
+          <div className="p-3.5 bg-muted/40 border border-border rounded-2xl space-y-1">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-              <CheckSquare className="w-3.5 h-3.5 text-[#0071E3]" />
+              <CheckSquare className="w-3.5 h-3.5 text-success" />
               <span>Tasks ({subjectTasks.length})</span>
             </div>
             <p className="text-[11px] text-muted-foreground truncate">
@@ -175,9 +178,9 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
             </p>
           </div>
 
-          <div className="p-3.5 bg-white/40 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] rounded-2xl space-y-1">
+          <div className="p-3.5 bg-muted/40 border border-border rounded-2xl space-y-1">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-              <GraduationCap className="w-3.5 h-3.5 text-[#FB7185]" />
+              <GraduationCap className="w-3.5 h-3.5 text-accent" />
               <span>Exams ({subjectExams.length})</span>
             </div>
             <p className="text-[11px] text-muted-foreground truncate">
@@ -186,8 +189,7 @@ export const SubjectDetailModal: React.FC<SubjectDetailModalProps> = ({
           </div>
         </div>
 
-        {/* Footer actions */}
-        <div className="flex items-center justify-between pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+        <div className="flex items-center justify-between pt-4 border-t border-border/70">
           <Button variant="danger" size="sm" icon={<Trash2 className="w-3.5 h-3.5" />} onClick={handleDelete}>
             Delete Subject
           </Button>

@@ -45,27 +45,27 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      {/* Apple-style floating toast capsule container */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
         {toasts.map(t => (
           <div
             key={t.id}
             className={cn(
-              'pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-sm animate-slide-up apple-glass shadow-lg',
-              t.type === 'success' && 'border-[#10B981]/30 text-emerald-800 dark:text-emerald-300',
-              t.type === 'error' && 'border-[#FB7185]/40 text-[#BE123C] dark:text-[#FDA4AF]',
-              t.type === 'info' && 'border-[#0071E3]/30 text-[#0369A1] dark:text-[#7DD3FC]'
+              'pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-sm animate-slide-up apple-glass shadow-card-hover',
+              t.type === 'success' && 'border-success/35',
+              t.type === 'error' && 'border-danger/35',
+              t.type === 'info' && 'border-primary/35'
             )}
           >
             <div className="flex items-center gap-2.5">
-              {t.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />}
-              {t.type === 'error' && <AlertCircle className="w-4 h-4 text-[#FB7185] shrink-0" />}
-              {t.type === 'info' && <Info className="w-4 h-4 text-[#0071E3] shrink-0" />}
+              {t.type === 'success' && <CheckCircle2 className="w-4 h-4 text-success shrink-0" />}
+              {t.type === 'error' && <AlertCircle className="w-4 h-4 text-danger shrink-0" />}
+              {t.type === 'info' && <Info className="w-4 h-4 text-primary shrink-0" />}
               <span className="font-medium text-xs text-foreground">{t.message}</span>
             </div>
             <button
               onClick={() => removeToast(t.id)}
-              className="opacity-60 hover:opacity-100 p-0.5"
+              className="text-muted-foreground hover:text-foreground p-0.5 transition-colors"
+              aria-label="Dismiss"
             >
               <X className="w-3.5 h-3.5" />
             </button>
