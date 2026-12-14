@@ -1,4 +1,6 @@
-// Web Audio API Sound Synthesizer for Focus Mode & Timers
+const SOUND_ENABLED_KEY = 'studyos_sound_enabled';
+
+// Web Audio API Sound Synthesizer for Focus Mode, Timers & Sci-Fi UI SFX
 class SoundService {
   private ctx: AudioContext | null = null;
   private ambientNode: AudioNode | null = null;
@@ -6,6 +8,27 @@ class SoundService {
   private analyser: AnalyserNode | null = null;
   private freqData: Uint8Array<ArrayBuffer> | null = null;
   private isAmbientPlaying = false;
+  private soundEnabled: boolean = (() => {
+    try {
+      return localStorage.getItem(SOUND_ENABLED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  })();
+
+  getSoundEnabled(): boolean {
+    return this.soundEnabled;
+  }
+
+  setSoundEnabled(enabled: boolean): void {
+    this.soundEnabled = enabled;
+    try {
+      localStorage.setItem(SOUND_ENABLED_KEY, String(enabled));
+    } catch {}
+    if (enabled) {
+      this.playSuccess();
+    }
+  }
 
   private getContext(): AudioContext {
     if (!this.ctx) {
@@ -51,8 +74,9 @@ class SoundService {
     }
   }
 
-  // Soft click for buttons/toggles
+  // Soft click for buttons/toggles (respects global Sound FX setting)
   playTick() {
+    if (!this.soundEnabled) return;
     try {
       const ctx = this.getContext();
       const osc = ctx.createOscillator();
@@ -62,7 +86,7 @@ class SoundService {
       osc.frequency.setValueAtTime(1200, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.03);
 
-      gain.gain.setValueAtTime(0.05, ctx.currentTime);
+      gain.gain.setValueAtTime(0.04, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
 
       osc.connect(gain);
@@ -73,6 +97,86 @@ class SoundService {
     } catch {
       // Ignore audio failure
     }
+  }
+
+  // Subtle sci-fi hover blip
+  playHoverBlip() {
+    if (!this.soundEnabled) return;
+    try {
+      const ctx = this.getContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1550, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1850, ctx.currentTime + 0.025);
+      gain.gain.setValueAtTime(0.015, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.025);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.025);
+    } catch {}
+  }
+
+  // Soft sci-fi UI whoosh for view transitions
+  playWhoosh() {
+    if (!this.soundEnabled) return;
+    try {
+      const ctx = this.getContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.11);
+      gain.gain.setValueAtTime(0.025, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch {}
+  }
+
+  // Harmonic success chime
+  playSuccess() {
+    if (!this.soundEnabled) return;
+    try {
+      const ctx = this.getContext();
+      const now = ctx.currentTime;
+      [660, 990].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.07);
+        gain.gain.setValueAtTime(0.04, now + i * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.07);
+        osc.stop(now + i * 0.07 + 0.18);
+      });
+    } catch {}
+  }
+
+  // Intro / Core power-up sweep
+  playPowerUp() {
+    if (!this.soundEnabled) return;
+    try {
+      const ctx = this.getContext();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(840, now + 0.42);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    } catch {}
   }
 
   // Ambient sound synthesizer

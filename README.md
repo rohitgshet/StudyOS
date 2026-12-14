@@ -52,6 +52,34 @@ npm run preview
 
 ## Tech Stack
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Lucide React
+- **Frontend:** React 19, TypeScript 5.6, Vite 5.4, Tailwind CSS 3.4, Lucide React
+- **3D & Motion:** Three.js, `@react-three/fiber` v9, `@react-three/drei`, `@react-three/postprocessing` (Bloom & Vignette), `motion` (Framer Motion), `gsap`, `lenis`, `canvas-confetti`
+- **Audio Engine:** Native Web Audio API (`AnalyserNode` audio-reactive 3D visuals + synthesized SFX)
 - **Target Backend (Synopsis Architecture):** Python FastAPI, PyMuPDF (PDF text extraction & chunking), MySQL
-- **AI Integration:** Google Gemini API, Groq LPU, DeepSeek, Sarvam AI, OpenAI
+- **AI Integration:** Google Gemini API (`gemini-flash-latest` with auto-fallback), Groq LPU, DeepSeek, Sarvam AI, OpenAI
+
+---
+
+## Visual & Animation Features
+
+- **Holographic Command Center HUD:** Deep space-black (`#05060A`) default theme with electric cyan (`#38BDF8`), arc-reactor gold (`#F5B942`), and crimson (`#E23B4E`) accents, plus a frosted **Stark-Lab White** Light theme with circular View Transitions reveal.
+- **Cinematic Opening & 3D Auth Portal:** ~3s GSAP particle-assembly intro (with **Skip Intro** and once-per-session playback) and a split-screen React Three Fiber 3D energy core on login.
+- **Interactive 3D Scenes (Lazy-Loaded):**
+  - Dashboard **3D Mastery Core** (`MasteryCoreScene.tsx`) with floating mastery crystals, mouse parallax, and click shockwave → Focus Mode.
+  - Focus Mode **Audio-Reactive 3D Orb** (`FocusOrbScene.tsx`) driven by live Web Audio `AnalyserNode` frequency data.
+  - Spring-physics **3D Flip Flashcards** and **3D Tilt KPI / Subject Cards**.
+- **Accessibility & Performance:** Code-split `three`/`motion`/`gsap` bundles, `IntersectionObserver` + tab-visibility pausing on 3D canvases, `prefers-reduced-motion` support, global **Reduce Motion & Visual Effects** toggle, and optional **Holographic UI Sound FX** toggle (default OFF).
+
+---
+
+## Mini-Project Report Screenshots Checklist
+
+- [ ] **1. Cinematic Intro & 3D Auth Portal** — Particle assembly intro & split-screen R3F login screen
+- [ ] **2. Dashboard Command Center** — 3D Mastery Core hero, CountUp KPIs with sparklines, Weekly Study Activity, and Adaptive Study Plan
+- [ ] **3. Subjects & Syllabus Mastery** — 3D tilt course grid & live syllabus topic checklist modal
+- [ ] **4. Smart Notes & Timetable** — Markdown editor/preview & weekly schedule with live `"Now"` indicator
+- [ ] **5. Tasks Kanban & Exam Planner** — Drag-and-drop `Reorder` Kanban board & Exam flip-digit countdown with mastery glow
+- [ ] **6. Audio-Reactive Focus Mode** — 3D Focus Orb with Rain / Binaural / White Noise active
+- [ ] **7. AI Study Assistant & Study PDFs** — Document-grounded Q&A with citations, deterministic quiz scoring, and 3D Flashcards
+- [ ] **8. Analytics & Weak-Area Diagnostics** — 7-day focus chart, 28-day heatmap, and configurable weak-topic threshold
+- [ ] **9. Settings (Dark HUD vs Stark-Lab White)** — Theme switcher, Reduce Effects, and Sound FX toggles

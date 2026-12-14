@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Button } from './Button';
 
 interface EmptyStateProps {
@@ -17,10 +18,19 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   onAction,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center text-center p-10 border border-dashed border-border rounded-2xl bg-card/40 my-4 animate-fade-in">
-      <div className="w-12 h-12 rounded-2xl bg-muted/80 border border-border/60 flex items-center justify-center text-muted-foreground mb-3.5 shadow-subtle">
+    <motion.div
+      initial={{ opacity: 0, scale: 0.98 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.2 }}
+      className="relative flex flex-col items-center justify-center text-center p-10 border border-dashed border-primary/30 rounded-2xl bg-card/40 my-4 overflow-hidden"
+    >
+      <motion.div
+        animate={{ y: [0, -4, 0] }}
+        transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center text-primary mb-3.5 shadow-hud-cyan/30"
+      >
         {icon}
-      </div>
+      </motion.div>
       <h3 className="font-heading text-sm font-semibold text-foreground">{title}</h3>
       <p className="text-xs text-muted-foreground mt-1 max-w-sm leading-relaxed">{description}</p>
       {actionLabel && onAction && (
@@ -30,6 +40,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           </Button>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };

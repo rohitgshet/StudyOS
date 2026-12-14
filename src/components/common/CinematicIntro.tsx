@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { TextReveal } from '../motion';
+import { sound } from '../../lib/sound';
 
 interface CinematicIntroProps {
   onComplete: () => void;
@@ -70,6 +71,9 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete }) =>
     rafId = requestAnimationFrame(drawParticles);
 
     const tl = gsap.timeline({
+      onStart: () => {
+        sound.playPowerUp();
+      },
       onComplete: () => {
         sessionStorage.setItem('studyos_intro_played', 'true');
         onComplete();

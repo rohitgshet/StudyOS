@@ -7,6 +7,7 @@ import { Input } from '../common/Input';
 import { useToast } from '../common/Toast';
 import { SupabaseService } from '../../lib/supabase';
 import { AIService, AIConfig } from '../../lib/ai';
+import { sound } from '../../lib/sound';
 import { AIConfigModal } from '../ai/AIConfigModal';
 import {
   Settings,
@@ -34,6 +35,7 @@ export const SettingsView: React.FC<{ onOpenProfileModal: () => void }> = ({ onO
   const [supabaseConfig, setSupabaseConfig] = useState(() => SupabaseService.getConfig());
   const [aiConfig, setAiConfig] = useState<AIConfig>(() => AIService.getConfig());
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => sound.getSoundEnabled());
 
   const isAIConfigured = AIService.isConfigured();
 
@@ -182,6 +184,35 @@ export const SettingsView: React.FC<{ onOpenProfileModal: () => void }> = ({ onO
             <span
               className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow-sm transition-transform ${
                 reduceEffects ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Global Sci-Fi Sound FX Toggle (default OFF) */}
+        <div className="pt-3 border-t border-border/70 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-foreground">Holographic UI Sound FX</p>
+            <p className="text-[11px] text-muted-foreground">
+              Synthesized Web Audio interface clicks, transition whooshes, and harmonic chimes (off by default).
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={soundEnabled}
+            onClick={() => {
+              const next = !soundEnabled;
+              setSoundEnabled(next);
+              sound.setSoundEnabled(next);
+            }}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-border transition-colors ${
+              soundEnabled ? 'bg-primary' : 'bg-muted'
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow-sm transition-transform ${
+                soundEnabled ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>

@@ -11,7 +11,10 @@ import { UserProfileModal } from './components/auth/UserProfileModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { AmbientHudBackground } from './components/common/AmbientHudBackground';
 import { CinematicIntro } from './components/common/CinematicIntro';
+import { ViewSkeleton } from './components/common/ViewSkeleton';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { CursorGlow, ScrollProgress, PageTransition } from './components/motion';
+import { sound } from './lib/sound';
 import { cn } from './lib/utils';
 
 const VIEW_ORDER: ViewType[] = [
@@ -59,15 +62,6 @@ const SettingsView = lazy(() =>
   import('./components/settings/SettingsView').then(m => ({ default: m.SettingsView }))
 );
 
-const ViewFallback: React.FC = () => (
-  <div className="max-w-7xl mx-auto py-12 flex items-center justify-center">
-    <div className="flex items-center gap-2.5 text-xs font-mono text-muted-foreground">
-      <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-      <span>Loading workspace view...</span>
-    </div>
-  </div>
-);
-
 export const AppContent: React.FC = () => {
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [navDirection, setNavDirection] = useState<number>(1);
@@ -93,6 +87,7 @@ export const AppContent: React.FC = () => {
     const prevIdx = VIEW_ORDER.indexOf(currentView);
     const nextIdx = VIEW_ORDER.indexOf(nextView);
     setNavDirection(nextIdx >= prevIdx ? 1 : -1);
+    sound.playWhoosh();
     setCurrentView(nextView);
     mainRef.current?.scrollTo({ top: 0 });
   };
@@ -164,8 +159,9 @@ export const AppContent: React.FC = () => {
         />
 
         <main ref={mainRef} className="flex-1 p-4 lg:p-8 overflow-y-auto relative z-10">
-          <PageTransition viewKey={currentView} direction={navDirection}>
-            <Suspense fallback={<ViewFallback />}>
+          <ErrorBoundary>
+            <PageTransition viewKey={currentView} direction={navDirection}>
+              <Suspense fallback={<ViewSkeleton />}>
               {currentView === 'dashboard' && (
                 <DashboardView
                   onNavigate={handleNavigate}
@@ -185,6 +181,7 @@ export const AppContent: React.FC = () => {
               )}
             </Suspense>
           </PageTransition>
+          </ErrorBoundary>
         </main>
       </div>
 
